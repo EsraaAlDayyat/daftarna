@@ -306,10 +306,19 @@ export function FriendSheet({ phone, onClose, onOpenFriend }: { phone: Phone; on
           const canUndo = !isVoid && t.kind !== "reversal" && t.createdBy === me;
           const ps = !isVoid && isDebtItem(t) ? paid.get(t.id) : undefined;
           return (
-            <div key={t.id} className={`entry${isVoid ? " void" : ""}${ps?.done ? " is-paid" : ""}`}>
+            <div key={t.id} className={`entry${isVoid ? " void" : ""}${ps?.done ? " is-paid" : ""}${t.createdBy !== me ? " by-other" : ""}`}>
               <div className="txt">
                 <span className={`chip ${c.cls}`}>{c.text}</span>{t.pays ? t.note.replace(/^سداد: /, "") : t.note}
-                <div className="meta">{dateLabel(t.createdAt, s)} · {t.createdBy === me ? s.youAdded : s.theyAdded(t.createdByName)}{isVoid ? ` · ${s.cancelledTag}` : ""}</div>
+                <div className="meta">
+                  {dateLabel(t.createdAt, s)} · {t.createdBy === me ? s.youAdded : (
+                    // Added by them: only they can change or cancel it
+                    <button type="button" className="by-badge" onClick={() => toast(s.onlyTheyCanEdit(t.createdByName || f.name))}
+                      aria-label={`${s.theyAdded(t.createdByName || f.name)}. ${s.onlyTheyCanEdit(t.createdByName || f.name)}`}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                      {s.theyAdded(t.createdByName || f.name)}
+                    </button>
+                  )}{isVoid ? ` · ${s.cancelledTag}` : ""}
+                </div>
               </div>
               <div className={`amt num ${v > 0 ? "pos" : "neg"}`}>{jod(t.amount)}<span className="sr-only">{v > 0 ? ` ${s.owedShort}` : ` ${s.oweShort}`}</span></div>
               <div className="entry-actions">

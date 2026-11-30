@@ -485,7 +485,7 @@ function OpenItems({ friends, onFriend }: { friends: Friend[]; onFriend: (p: Pho
               <Avatar name={f.name} id={f.phone} size={34} />
               <span className="who">
                 <b>{f.name}</b>
-                <span className="muted">{x.note || t.debtWord} · {days(x) === 0 ? t.today : t.daysAgo(days(x))}</span>
+                <span className="muted">{x.note || t.debtWord} · {days(x) === 0 ? t.today : t.daysAgo(days(x))}{x.createdBy !== me ? ` · 🔒 ${t.theyAdded(x.createdByName || f.name)}` : ""}</span>
               </span>
               <span className={`num ${mine ? "pos" : "neg"}${done ? " struck" : ""}`}>{jod(done ? x.amount : left)}</span>
             </button>

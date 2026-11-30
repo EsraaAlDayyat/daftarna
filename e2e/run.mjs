@@ -398,6 +398,8 @@ check((await ahmad.locator(".acc .row .who b", { hasText: /^لينا$/ }).count(
 await ahmad.locator(".acc.out .row:has-text('سارة')").click();
 await shot(ahmad, "ahmad-friend");
 check(!(await ahmad.getByLabel("المبلغ (د.أ)").isVisible()), "with entries, the form is tucked away and the lists come first");
+check(await ahmad.locator(".entry.by-other .by-badge").first().isVisible(), "entries Sara added show a lock badge on Ahmad's side");
+check((await ahmad.locator(".entry.by-other").first().getByRole("button", { name: "إلغاء" }).count()) === 0, "and he can't cancel them");
 check(await ahmad.getByRole("button", { name: /دين جديد/ }).isVisible(), "'دين جديد' opens the form");
 await ahmad.getByRole("button", { name: "كشف حساب", exact: true }).click();
 check(await ahmad.getByRole("link", { name: /رسالة واتساب/ }).isVisible(), "the statement can go as a WhatsApp message or a PDF");

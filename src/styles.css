@@ -859,3 +859,9 @@ input, select, textarea { background: var(--sheet); }
 .row-wrap { display: flex; align-items: center; gap: 6px; }
 .row-wrap > .row { flex: 1; min-width: 0; }
 .frow.contact > .del-btn, .frow.contact > .del-ask, .frow.contact .del-ask * { pointer-events: auto; }
+
+/* ───── Entries someone else added: a lock badge; only they can change them ───── */
+.entry.by-other { box-shadow: inset 3px 0 0 var(--accent-soft); }
+.by-badge { display: inline-flex; align-items: center; gap: 4px; border: 0; background: var(--accent-soft); color: var(--accent);
+  border-radius: 999px; padding: 1px 8px; font: inherit; font-size: 12px; cursor: pointer; vertical-align: middle; }
+.by-badge svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
