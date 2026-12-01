@@ -184,7 +184,7 @@ export function SplitFlow({ onClose, onDone, groupId, orderId }: {
     const label = t.billLabel(restaurant.trim());
     const news: NewTxn[] = Object.entries(r.shares)
       .filter(([p, v]) => p !== payer && v > 0)
-      .map(([p, v]) => ({ creditor: payer, debtor: p, amount: v, kind: "split", note: label, createdBy: me, createdByName: myName }));
+      .map(([p, v]) => ({ creditor: payer, debtor: p, amount: v, kind: "split", note: label, createdBy: me, createdByName: myName, ...(group ? { groupId: group.id } : {}) }));
     setBusy(true);
     try {
       const out = await backend.addTxns(news, {

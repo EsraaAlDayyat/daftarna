@@ -865,3 +865,18 @@ input, select, textarea { background: var(--sheet); }
 .by-badge { display: inline-flex; align-items: center; gap: 4px; border: 0; background: var(--accent-soft); color: var(--accent);
   border-radius: 999px; padding: 1px 8px; font: inherit; font-size: 12px; cursor: pointer; vertical-align: middle; }
 .by-badge svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ───── Quick "+" button: لي عنده / له عندي from anywhere ───── */
+.fab { position: fixed; z-index: 6; inset-inline-end: max(18px, calc(50% - 280px + 18px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  width: 58px; height: 58px; border-radius: 18px; border: 0; background: var(--accent); color: #fff; display: grid; place-items: center;
+  box-shadow: 0 8px 20px rgba(31, 92, 71, .28); cursor: pointer; }
+.fab svg { width: 26px; height: 26px; }
+.fab:active { transform: scale(.95); }
+.quick-debt { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.qd { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 10px; border: 0; border-radius: 16px; background: var(--sheet); color: var(--ink); font: inherit; cursor: pointer; text-align: center; }
+.qd b { font-size: 17px; font-weight: 500; }
+.qd span:last-child { font-size: 13px; color: var(--ink-soft); }
+.qd-ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; }
+.qd.pos .qd-ic { background: var(--paid-bg); color: var(--paid); }
+.qd.neg .qd-ic { background: var(--owe-bg); color: var(--owe); }
+.qd-ic svg { width: 22px; height: 22px; }

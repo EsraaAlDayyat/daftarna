@@ -3,8 +3,10 @@ import { jod } from "../core/money";
 import type { Phone } from "../core/phone";
 import { seedDemo } from "../data/demoBackend";
 import { useApp } from "./AppContext";
-import { Contacts, Gear, Logo, People, Plus, Scale } from "./icons";
-import { AccountsTab, FriendsTab } from "./Tabs";
+import { Arrow, Contacts, Gear, Logo, People, Plus, Scale } from "./icons";
+import { AccountsTab, FriendsTab, NewDebtSheet } from "./Tabs";
+import { Sheet } from "./Sheet";
+import type { ManualAction } from "../core/ledger";
 import { FriendSheet } from "./FriendSheet";
 import { AddFriendSheet } from "./AddFriendSheet";
 import { SplitFlow } from "./SplitFlow";
@@ -19,7 +21,8 @@ import { pendingJoin } from "./invite";
 import { useT } from "./i18n";
 
 type Open =
-  | { kind: "friend"; phone: Phone; back?: Open }
+  | { kind: "friend"; phone: Phone; back?: Open; action?: ManualAction }
+  | { kind: "quickDebt"; action?: ManualAction; back?: Open }
   | { kind: "add"; groupId?: string; back?: Open }
   | { kind: "split"; groupId?: string; orderId?: string; back?: Open }
   | { kind: "order"; id: string; back?: Open }
@@ -31,7 +34,6 @@ type Open =
   | null;
 
 type Tab = "groups" | "friends" | "accounts";
-const TAB_KEY = "daftarna-tab";
 
 export function Home() {
   const { friends, me, myName, backend, groups, orders, toast } = useApp();
@@ -40,13 +42,9 @@ export function Home() {
     const j = pendingJoin();
     return j ? { kind: "join", id: j } : null;
   });
-  const [tab, setTabState] = useState<Tab>(() => {
-    try {
-      const v = localStorage.getItem(TAB_KEY);
-      return v === "accounts" || v === "friends" ? v : "groups";
-    } catch { return "groups"; }
-  });
-  const setTab = (x: Tab) => { setTabState(x); try { localStorage.setItem(TAB_KEY, x); } catch { /* */ } window.scrollTo(0, 0); };
+  // Always open on the summary: first thing you want to know is how much you're owed and owe
+  const [tab, setTabState] = useState<Tab>("accounts");
+  const setTab = (x: Tab) => { setTabState(x); window.scrollTo(0, 0); };
   const [accPart, setAccPart] = useState<"in" | "out" | null>("in");
 
   const close = () => setOpen(null);
@@ -143,7 +141,32 @@ export function Home() {
         </button>
       </nav>
 
-      {open?.kind === "friend" && <FriendSheet key={open.phone} phone={open.phone} onClose={back} onOpenFriend={(p) => setOpen({ kind: "friend", phone: p })} />}
+      {open?.kind === "friend" && <FriendSheet key={open.phone} phone={open.phone} startAction={open.action} onClose={back} onOpenFriend={(p) => setOpen({ kind: "friend", phone: p })} />}
+      {open?.kind === "quickDebt" && !open.action && (
+        <Sheet title={t.quickDebtTitle} onClose={back}>
+          <div className="quick-debt">
+            <button className="qd pos" onClick={() => setOpen({ kind: "quickDebt", action: "iLentHim" })}>
+              <span className="qd-ic" aria-hidden="true"><Arrow dir="down-left" /></span>
+              <b>{t.theyOweMeTab}</b><span>{t.theyOweMeHint}</span>
+            </button>
+            <button className="qd neg" onClick={() => setOpen({ kind: "quickDebt", action: "hePaidMe" })}>
+              <span className="qd-ic" aria-hidden="true"><Arrow dir="up-right" /></span>
+              <b>{t.iOweThemTab}</b><span>{t.iOweThemHint}</span>
+            </button>
+          </div>
+        </Sheet>
+      )}
+      {open?.kind === "quickDebt" && open.action && (
+        <NewDebtSheet friends={friends} title={open.action === "iLentHim" ? t.iLentWho : t.hePaidWho} onClose={back}
+          onPick={(p) => setOpen({ kind: "friend", phone: p, action: open.action })}
+          onAdd={() => setOpen({ kind: "add" })} />
+      )}
+
+      {!open && (
+        <button className="fab" aria-label={t.quickDebtTitle} onClick={() => setOpen({ kind: "quickDebt" })}>
+          <Plus />
+        </button>
+      )}
       {open?.kind === "add" && (
         <AddFriendSheet groupId={open.groupId} onClose={back}
           onAdded={(p) => setOpen(open.groupId ? { kind: "group", id: open.groupId } : { kind: "friend", phone: p })} />
@@ -165,6 +188,7 @@ export function Home() {
       )}
       {open?.kind === "operation" && (
         <OperationSheet groupId={open.groupId} onClose={back}
+          onDebt={() => setOpen({ kind: "quickDebt", back: open })}
           onBill={() => setOpen({ kind: "split", groupId: open.groupId, back: open.back })}
           onOuting={async () => {
             const g = groups.find((x) => x.id === open.groupId);

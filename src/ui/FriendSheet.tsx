@@ -35,13 +35,17 @@ function chipFor(t: Txn, me: Phone, s: Strings): { text: string; cls: string } {
 
 type Panel = null | { kind: "sent"; txn: Txn } | { kind: "settle" } | { kind: "undo"; txn: Txn } | { kind: "share" } | { kind: "addPhone" } | { kind: "rename" } | { kind: "cliq" };
 
-export function FriendSheet({ phone, onClose, onOpenFriend }: { phone: Phone; onClose: () => void; onOpenFriend?: (p: Phone) => void }) {
+export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
+  phone: Phone; onClose: () => void; onOpenFriend?: (p: Phone) => void;
+  /** Opened from the quick "+" button: the form starts open with this side chosen. */
+  startAction?: ManualAction;
+}) {
   const { friends, me, myName, myCliq, backend, toast, registered, comments, contacts } = useApp();
   const [openThread, setOpenThread] = useState<string | null>(null);
   const { t: s, dialect } = useDialect();
   const ACTIONS = actions(s);
   const f = friends.find((x) => x.phone === phone);
-  const [action, setAction] = useState<ManualAction>("iLentHim");
+  const [action, setAction] = useState<ManualAction>(startAction ?? "iLentHim");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [err, setErr] = useState("");
@@ -53,7 +57,7 @@ export function FriendSheet({ phone, onClose, onOpenFriend }: { phone: Phone; on
   const voided = useMemo(() => reversedIds(f?.txns ?? []), [f?.txns]);
   const paid = useMemo(() => paidStates(f?.txns ?? []), [f?.txns]);
   // The entry form opens on its own only for a new friend; otherwise the lists come first
-  const [showForm, setShowForm] = useState(() => !(f?.txns.length));
+  const [showForm, setShowForm] = useState(() => !!startAction || !(f?.txns.length));
 
   if (!f) return null;
   const reg = registered(phone);

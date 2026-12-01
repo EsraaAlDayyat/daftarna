@@ -16,7 +16,7 @@ import { Sheet } from "./Sheet";
 import { useT } from "./i18n";
 import { newId } from "./util";
 
-type Kind = OperationKind | "bill";
+type Kind = OperationKind | "bill" | "debt";
 type Step = "type" | "details" | "payer" | "recipient" | "people" | "split" | "review" | "done";
 
 const KINDS: { id: Kind; emoji: string }[] = [
@@ -24,6 +24,7 @@ const KINDS: { id: Kind; emoji: string }[] = [
   { id: "gift", emoji: "🎁" },
   { id: "trip", emoji: "🏕️" },
   { id: "shared", emoji: "🧺" },
+  { id: "debt", emoji: "↔️" },
 ];
 
 /**
@@ -31,8 +32,8 @@ const KINDS: { id: Kind; emoji: string }[] = [
  * payer, split equally or by fixed amounts. A restaurant bill goes to the
  * bill flow (photo and items); a trip where several people paid goes to the outing.
  */
-export function OperationSheet({ groupId, onClose, onBill, onOuting, onDone }: {
-  groupId: string; onClose: () => void; onBill: () => void; onOuting: () => void; onDone: () => void;
+export function OperationSheet({ groupId, onClose, onBill, onOuting, onDone, onDebt }: {
+  groupId: string; onClose: () => void; onBill: () => void; onOuting: () => void; onDone: () => void; onDebt: () => void;
 }) {
   const { groups, friends, me, myName, backend, toast, registered, txns } = useApp();
   const t = useT();
@@ -90,6 +91,7 @@ export function OperationSheet({ groupId, onClose, onBill, onOuting, onDone }: {
   function go(next: Step) { setErr(""); setStep(next); }
   function pickKind(k: Kind) {
     if (k === "bill") { onBill(); return; }
+    if (k === "debt") { onDebt(); return; }
     setKind(k);
     go("details");
   }
@@ -123,7 +125,7 @@ export function OperationSheet({ groupId, onClose, onBill, onOuting, onDone }: {
     const r = operationShares(op);
     setBusy(true); setErr("");
     try {
-      const out = await backend.addTxns(operationTxns(op, me, myName), {
+      const out = await backend.addTxns(operationTxns(op, me, myName).map((x) => ({ ...x, groupId: groupId })), {
         restaurant: title.trim().slice(0, 60),
         payer,
         items: [{ id: "op", name: operationNote(op) || title.trim(), qty: 1, price: total }],
@@ -150,7 +152,7 @@ export function OperationSheet({ groupId, onClose, onBill, onOuting, onDone }: {
   const progress = idx >= 0 && (
     <div className="steps" aria-hidden="true">{STEPS.map((s, i) => <i key={s} className={i <= idx ? "on" : ""} />)}</div>
   );
-  const kindLabel: Record<Kind, string> = { bill: t.opBill, gift: t.opGift, trip: t.opTrip, shared: t.opShared };
+  const kindLabel: Record<Kind, string> = { bill: t.opBill, gift: t.opGift, trip: t.opTrip, shared: t.opShared, debt: t.opDebt };
   const titles: Record<Step, string> = {
     type: t.addOperation, details: kindLabel[kind], payer: t.opWhoPaid, recipient: t.opForWhom,
     people: t.opWhoShares, split: t.opHowSplit, review: t.opReview, done: t.opDone,

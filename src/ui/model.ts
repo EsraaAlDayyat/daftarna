@@ -1,4 +1,4 @@
-import { balancesFor, otherParty, signedFor, type Txn } from "../core/ledger";
+import { balancesFor, groupOpenBalance, otherParty, signedFor, type Txn } from "../core/ledger";
 import type { Fils } from "../core/money";
 import { displayPhone, type Phone } from "../core/phone";
 import type { Contact, Group } from "../data/backend";
@@ -55,8 +55,9 @@ export function buildFriends(me: Phone, contacts: Contact[], txns: Txn[], groups
 export const balanceAfter = (txns: Txn[], me: Phone) => txns.reduce((s, t) => s + signedFor(t, me), 0);
 
 /** Sum of my balances with the members of a group. Positive = they owe me. */
-export function groupBalance(g: Group, friends: Friend[], me: Phone): Fils {
-  return friends.filter((f) => f.phone !== me && g.members.includes(f.phone)).reduce((s, f) => s + f.balance, 0);
+/** My balance inside one group: only what was recorded in it and isn't paid yet (not my whole balance with its members). */
+export function groupBalance(g: Group, friends: Friend[], me: Phone, only?: Phone): Fils {
+  return groupOpenBalance(friends.filter((f) => f.phone !== me).map((f) => f.txns), g.id, me, only);
 }
 
 /** A soft colour per person, stable across sessions. */

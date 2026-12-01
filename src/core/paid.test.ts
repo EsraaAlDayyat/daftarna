@@ -78,3 +78,18 @@ describe("giving a name-only friend a number", async () => {
     expect(bal.get(P)).toBe(4000);
   });
 });
+
+describe("group balance", async () => {
+  const { groupOpenBalance } = await import("./ledger");
+  it("counts only what was recorded in that group and isn't paid", () => {
+    const g1 = at({ ...manualTxn("iLentHim", ME, A, 975000, "عيد ميلاد", "سارة"), groupId: "g1" });
+    const g2 = at({ ...manualTxn("hePaidMe", ME, A, 5000, "ادفعوا", "سارة"), groupId: "g2" });
+    const solo = at(manualTxn("iLentHim", ME, A, 1000, "تكسي", "سارة"));
+    const all = [g1, g2, solo];
+    expect(groupOpenBalance([all], "g1", ME)).toBe(975000);
+    expect(groupOpenBalance([all], "g2", ME)).toBe(-5000);
+    const pay = at(paymentFor(g1, 975000, ME, "سارة"));
+    expect(pay.groupId).toBe("g1");
+    expect(groupOpenBalance([[...all, pay]], "g1", ME)).toBe(0);
+  });
+});

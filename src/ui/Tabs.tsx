@@ -280,7 +280,7 @@ function LatestBill() {
 }
 
 /** New debt: pick one of my friends, or add someone new by contacts or number. */
-function NewDebtSheet({ friends, onClose, onPick, onAdd }: { friends: Friend[]; onClose: () => void; onPick: (p: Phone) => void; onAdd: () => void }) {
+export function NewDebtSheet({ friends, onClose, onPick, onAdd, title }: { friends: Friend[]; onClose: () => void; onPick: (p: Phone) => void; onAdd: () => void; title?: string }) {
   const { t } = useDialect();
   const { backend, me, toast } = useApp();
   const [q, setQ] = useState("");
@@ -302,7 +302,7 @@ function NewDebtSheet({ friends, onClose, onPick, onAdd }: { friends: Friend[]; 
   }
 
   return (
-    <Sheet title={t.newDebtWith} onClose={onClose}>
+    <Sheet title={title ?? t.newDebtWith} onClose={onClose}>
       <div className="add-cards">
         {canPickContacts() && (
           <button className="add-card" disabled={busy} onClick={fromContacts}>

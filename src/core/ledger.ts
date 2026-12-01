@@ -23,6 +23,8 @@ export interface Txn {
   reverses?: string;
   /** A payment for one specific entry ("تم الدفع" next to it). */
   pays?: string;
+  /** The group it was recorded in (bills, outings, gifts…), so each group shows its own balance. */
+  groupId?: string;
 }
 
 export type NewTxn = Omit<Txn, "id" | "parties" | "createdAt"> & { createdAt?: number };
@@ -171,6 +173,7 @@ export function paymentFor(item: Txn, left: Fils, me: Phone, myName: string): Ne
     kind: "repay",
     note: `سداد: ${item.note || "دين"}`.slice(0, 120),
     pays: item.id,
+    ...(item.groupId ? { groupId: item.groupId } : {}),
     createdBy: me,
     createdByName: myName,
   };
@@ -194,4 +197,24 @@ export function moveToPhone(txns: Txn[], from: Phone, to: Phone, me: Phone, myNa
   const zero = settlementFor(bal, me, from, myName);
   if (zero) out.push({ ...zero, note: `نُقل إلى ${toLabel}`.slice(0, 120) });
   return out;
+}
+
+
+/**
+ * What's still open between me and others inside one group: each of its debt
+ * items with what's left of it. Positive: the group's people owe me.
+ */
+export function groupOpenBalance(txnsByFriend: Txn[][], groupId: string, me: Phone, only?: Phone): Fils {
+  let sum = 0;
+  for (const list of txnsByFriend) {
+    const st = paidStates(list);
+    for (const t of list) {
+      if (t.groupId !== groupId) continue;
+      if (only && t.creditor !== only && t.debtor !== only) continue;
+      const p = st.get(t.id);
+      if (!p || p.done) continue;
+      sum += Math.sign(signedFor(t, me)) * p.left;
+    }
+  }
+  return sum;
 }

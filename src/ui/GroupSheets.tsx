@@ -148,7 +148,8 @@ export function GroupSheet({ id, onClose, onFriend, onAddMember, onOperation, on
         </div>
         {others.map((p) => {
           const f = friends.find((x) => x.phone === p);
-          const bal = f?.balance ?? 0;
+          // What's open with them inside this group only
+          const bal = groupBalance(g, friends, me, p);
           const cls = bal > 0 ? "pos" : bal < 0 ? "neg" : "zero";
           const name = f?.name ?? g.names[p] ?? p;
           return (

@@ -44,7 +44,7 @@ export function OutingSheet({ id, onClose }: { id: string; onClose: () => void }
     const r = result;
     const note = `طلعة: ${o.title}`.slice(0, 120);
     const news: NewTxn[] = r.transfers.map((x) => ({
-      creditor: x.creditor, debtor: x.debtor, amount: x.amount, kind: "paidFor", note, createdBy: me, createdByName: myName,
+      creditor: x.creditor, debtor: x.debtor, amount: x.amount, kind: "paidFor", note, createdBy: me, createdByName: myName, groupId: o.groupId,
     }));
     setBusy(true);
     try {

@@ -80,7 +80,7 @@ service cloud.firestore {
 
     function validTxn(d) {
       return d.keys().hasAll(['creditor', 'debtor', 'parties', 'amount', 'kind', 'note', 'createdBy', 'createdByName', 'createdAt'])
-        && d.keys().hasOnly(['creditor', 'debtor', 'parties', 'amount', 'kind', 'note', 'createdBy', 'createdByName', 'createdAt', 'billId', 'reverses', 'pays'])
+        && d.keys().hasOnly(['creditor', 'debtor', 'parties', 'amount', 'kind', 'note', 'createdBy', 'createdByName', 'createdAt', 'billId', 'reverses', 'pays', 'groupId'])
         && isParty(d.creditor) && isParty(d.debtor) && d.creditor != d.debtor
         // An entry with a name-only friend is always between them and me
         && (isPhone(d.creditor) || d.debtor == me()) && (isPhone(d.debtor) || d.creditor == me())
@@ -92,7 +92,8 @@ service cloud.firestore {
         && d.createdAt == request.time
         && (d.kind == 'split') == ('billId' in d)
         && (d.kind == 'reversal') == ('reverses' in d)
-        && (!('pays' in d) || (d.kind == 'repay' && d.pays is string && paysOk(d)));
+        && (!('pays' in d) || (d.kind == 'repay' && d.pays is string && paysOk(d)))
+        && (!('groupId' in d) || (d.groupId is string && d.groupId.size() > 0 && d.groupId.size() <= 40));
     }
 
     // "تم الدفع" for one entry: same two people, the other direction, no more than the entry

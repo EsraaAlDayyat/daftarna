@@ -77,7 +77,9 @@ await sara.getByRole("button", { name: "تأكيد" }).click();
 await sara.getByLabel("الاسم", { exact: true }).fill("سارة");
 await shot(sara, "name");
 await sara.getByRole("button", { name: "ابدأ الآن" }).click();
-await sara.locator(".gtile.new").waitFor();
+await sara.locator(".welcome").waitFor();
+check(await sara.getByRole("navigation").getByRole("button", { name: /ملخص الحساب/ }).getAttribute("aria-current") === "page", "the app opens on the summary");
+check(await sara.locator(".fab").isVisible(), "a quick '+' button is always at hand");
 await shot(sara, "empty-home");
 check(await sara.locator(".welcome").isVisible(), "a new user sees the 3-step welcome");
 check(true, "sign-in flow");
@@ -159,7 +161,7 @@ check((await sara.getByRole("dialog").locator(".row").count()) === 3, "group lis
 // ───────── Split a bill inside the group ─────────
 await sara.getByRole("dialog").getByRole("button", { name: "إضافة عملية" }).click();
 await shot(sara, "operation-types");
-check((await sara.locator(".op-type").count()) === 4, "four operation types: bill, gift, trip, shared expense");
+check((await sara.locator(".op-type").count()) === 5, "five operation types: bill, gift, trip, shared expense, one-to-one debt");
 await sara.locator(".op-type", { hasText: "فاتورة" }).click();
 await shot(sara, "split-source");
 await noHorizontalScroll(sara, "split source");
@@ -311,6 +313,13 @@ await sara.locator(".gtile", { hasText: "الشلة" }).click();
 await sara.getByRole("button", { name: "إغلاق" }).click();
 await tab(sara, /ملخص الحساب/);
 await shot(sara, "home-after-split");
+// Quick "+": لي عنده / له عندي from the home screen in two taps
+await sara.locator(".fab").click();
+await sara.locator(".qd.neg").click();
+await sara.getByRole("dialog").getByText("أحمد").first().click();
+check(await sara.getByLabel("المبلغ (د.أ)").isVisible(), "the quick button opens the form straight away");
+check(await sara.getByRole("button", { name: /له عندي/ }).getAttribute("aria-pressed") === "true", "with the chosen side already picked");
+await sara.getByRole("button", { name: "إغلاق" }).click();
 check(await sara.locator(".open-items").isVisible(), "the summary lists debts not paid yet");
 {
   const row = sara.locator(".open-items .oi-row").first();
