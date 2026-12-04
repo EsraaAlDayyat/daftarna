@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import type { Txn } from "../core/ledger";
 import { waTxnMessage } from "../core/messages";
+import { findMemberByName } from "../core/match";
 import { filsToInput, jod, parseJod, type Fils } from "../core/money";
 import {
   myImpact, operationNote, operationShares, operationTxns, validateOperation,
@@ -62,6 +63,11 @@ export function OperationSheet({ groupId, onClose, onBill, onOuting, onDone, onD
   // Entries are dated by the server when saved, so the date is always today
   const today = new Date().toLocaleDateString("ar-JO", { day: "numeric", month: "long", year: "numeric" });
   const contributors = members.filter((p) => !(kind === "gift" && recipient?.phone === p));
+  // A name typed by hand that belongs to a member ("امل" for أمل) means that member,
+  // so the gift's owner is never asked to pay for it
+  const typedMember = otherName.trim()
+    ? findMemberByName(otherName, members.filter((p) => p !== me).map((p) => ({ id: p, name: shortName(p) })))
+    : undefined;
 
   const op: OperationInput = {
     kind, title, total, payer,
@@ -105,7 +111,9 @@ export function OperationSheet({ groupId, onClose, onBill, onOuting, onDone, onD
     go("people");
   }
   function recipientNext() {
-    const r = recipient?.phone ? recipient : otherName.trim() ? { name: otherName.trim() } : null;
+    const r = recipient?.phone ? recipient
+      : typedMember ? { phone: typedMember, name: shortName(typedMember) }
+      : otherName.trim() ? { name: otherName.trim() } : null;
     if (!r) { setErr(t.opNeedRecipient); return; }
     if (r.phone && r.phone === payer) { setErr(t.opRecipientPays); return; }
     setRecipient(r);
@@ -228,6 +236,11 @@ export function OperationSheet({ groupId, onClose, onBill, onOuting, onDone, onD
             <input id="op-rec" value={otherName} maxLength={40} placeholder={t.opRecipientOtherPh}
               onChange={(e) => { setOtherName(e.target.value); if (e.target.value.trim()) setRecipient(null); }} />
           </div>
+          {typedMember && (
+            <button type="button" className="link-btn" onClick={() => { setRecipient({ phone: typedMember, name: shortName(typedMember) }); setOtherName(""); }}>
+              {t.opRecipientIsMember(shortName(typedMember))}
+            </button>
+          )}
           {err && <p className="err">{err}</p>}
           {foot(t.next, recipientNext)}
         </>

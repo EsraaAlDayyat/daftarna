@@ -2,10 +2,6 @@
 import { createContext, useContext } from "react";
 
 export type Dialect = "jo" | "eg";
-export const DIALECTS: { id: Dialect; label: string; flag: string; title: string; examples: string[] }[] = [
-  { id: "jo", label: "أردني", flag: "🇯🇴", title: "نشامى (أردني)", examples: ["☕ قهوة السهرة", "🚗 قسط المشوار"] },
-  { id: "eg", label: "مصري", flag: "🇪🇬", title: "جدعان (مصري)", examples: ["🥙 فطار المحطة", "🚕 سهم التاكسي"] },
-];
 
 const jo = {
   appName: "دفترنا",
@@ -30,6 +26,8 @@ const jo = {
   settled: "لا يوجد رصيد",
   owedToMe: "لي عند الآخرين",
   iOwe: "عليّ للآخرين",
+  // The two totals are net per person, while the list below shows debts one by one
+  netNote: "بعد خصم ما لك من ما عليك مع كل شخص",
   tabGroups: "مجموعاتي",
   tabAccounts: "ملخص الحساب",
   tabFriends: "جهات الاتصال",
@@ -69,7 +67,6 @@ const jo = {
   nameFailed: "تعذّر حفظ الاسم، حاول مرة أخرى.",
   demoLogin: (code: string) => `نسخة تجريبية: اكتب أي رقم أردني، والرمز ${code}.`,
   invitedLogin: "تمت دعوتك إلى مجموعة 🎉 سجّل الدخول للانضمام.",
-  dialect: "اللغة",
   loginOr: "التسجيل برقم الهاتف",
   phoneExample: "مثال: 79xxxxxxx أو 78xxxxxxx أو 77xxxxxxx",
   secureNote: "حساباتك محفوظة ومشفّرة، ولا يراها إلا أطرافها.",
@@ -88,8 +85,6 @@ const jo = {
   phoneTitle: "رقم الهاتف",
   verified: "موثّق",
   phoneWhy: "ليتمكن أصدقاؤك من إضافتك وتقسيم الفواتير معك",
-  dialectTitle: "اللغة",
-  dialectAnytime: "يمكنك تغييرها في أي وقت",
   secureLong: "بياناتك محفوظة ومشفّرة، ودفترنا يساعدك على تسوية حساباتك المشتركة بهدوء ودون إحراج.",
   nextStep: "الخطوة التالية: أنشئ مجموعتك الأولى أو انضم إلى مجموعة",
   editName: "تعديل الاسم",
@@ -229,11 +224,12 @@ const jo = {
   nowSettled: "تمت تسوية الحساب ✓",
   remind: "تذكير",
   sendAll: "إرسال كشف الحساب",
-  cancel: "إلغاء",
-  cancelConfirm: (what: string, a: string) => `هل تريد إلغاء "${what}" (${a})؟ ستظهر مشطوبة لكما.`,
-  yesCancel: "نعم، ألغِها",
-  cancelled: "تم الإلغاء",
-  cancelledTag: "ملغاة",
+  strikeDebt: "شطب الدين",
+  moreFor: (what: string) => `خيارات أخرى: ${what}`,
+  strikeConfirm: (what: string, a: string, n: string) => `تشطب دين «${what}» بقيمة ${a} مع ${n}؟ رح يظهر مشطوبًا عند الطرفين.`,
+  yesStrike: "نعم، اشطبه",
+  struck: "انشطب الدين",
+  struckTag: "مشطوب",
   youAdded: "أنت سجّلتها",
   theyAdded: (n: string) => `من ${n}`,
   onlyTheyCanEdit: (n: string) => `هذا القيد سجّله ${n}، ولا يعدّله أو يلغيه إلا صاحبه. إن كان فيه خطأ، علّق عليه.`,
@@ -434,6 +430,7 @@ const jo = {
   opRecipientHint: "صاحب الهدية لا يدفع منها، ولن يُضاف إلى المشتركين.",
   opRecipientOther: "أو شخص من خارج المجموعة",
   opRecipientOtherPh: "اكتب اسمه",
+  opRecipientIsMember: (n: string) => `تقصد ${n} من المجموعة؟`,
   opWhoShares: "مين مشترك في الدفع؟",
   opPeopleHint: "اختر من سيتقاسم المبلغ. إذا كان الدافع مشاركًا فاختره أيضًا.",
   opPeopleGiftHint: (r: string) => `اختر من سيشترك في هدية ${r}.`,

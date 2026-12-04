@@ -2,25 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { displayPhone, normalizePhone, type Phone } from "../core/phone";
 import type { Backend, PhoneSignIn } from "../data/backend";
 import { DEMO_CODE } from "../data/demoBackend";
-import { DIALECTS, STRINGS, useDialect } from "./i18n";
+import { useDialect } from "./i18n";
 import { Avatar } from "./Avatar";
 import { Bolt, Book, Contacts, Install, Phone as PhoneIcon, Send, Shield } from "./icons";
 import { canInstall, onInstallChange, promptInstall } from "./install";
 import { isIos, isStandalone } from "./util";
-
-/** Small switch to pick the app's dialect. Shown on sign-in and in settings. */
-export function DialectPicker() {
-  const { t, dialect, setDialect } = useDialect();
-  return (
-    <div className="dialects" role="radiogroup" aria-label={t.dialect}>
-      {DIALECTS.map((d) => (
-        <button type="button" key={d.id} role="radio" aria-checked={dialect === d.id} onClick={() => setDialect(d.id)}>
-          <span aria-hidden="true">{d.flag}</span> {d.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export function Login({ backend, user, invited }: { backend: Backend; user: { phone: Phone; name: string | null } | null; invited?: boolean }) {
   const { t } = useDialect();
@@ -135,26 +121,6 @@ export function Login({ backend, user, invited }: { backend: Backend; user: { ph
       )}
       <InstallTip />
       <div ref={captcha} />
-    </div>
-  );
-}
-
-/** Big dialect choice with a taste of the words each one uses. */
-export function DialectCards() {
-  const { t, dialect, setDialect } = useDialect();
-  return (
-    <div className="dialect-cards" role="radiogroup" aria-label={t.dialect}>
-      {DIALECTS.map((d) => (
-        <button type="button" key={d.id} role="radio" aria-checked={dialect === d.id} className="dcard" onClick={() => setDialect(d.id)}>
-          <span className="flag" aria-hidden="true">{d.flag}</span>
-          <span className="who">
-            <b>{d.title}</b>
-            <span className="muted">"{STRINGS[d.id].saying.replace(/\s*💜$/, "")}"</span>
-            <span className="ex">{d.examples.map((x) => <span key={x}>{x}</span>)}</span>
-          </span>
-          <span className="radio" aria-hidden="true" />
-        </button>
-      ))}
     </div>
   );
 }
