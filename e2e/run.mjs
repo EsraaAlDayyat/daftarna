@@ -76,6 +76,8 @@ await sara.getByLabel("رمز التأكيد").fill("123456");
 await sara.getByRole("button", { name: "تأكيد" }).click();
 await sara.getByLabel("الاسم", { exact: true }).fill("سارة");
 await shot(sara, "name");
+const nameRing = await sara.locator(".field-ic").evaluate((el) => getComputedStyle(el).boxShadow);
+check(/0px 0px 0px 2px/.test(nameRing), "the name field shows a focus ring", `no focus ring on the name field (box-shadow: ${nameRing})`);
 await sara.getByRole("button", { name: "ابدأ الآن" }).click();
 await sara.locator(".welcome").waitFor();
 check(await sara.getByRole("navigation").getByRole("button", { name: /ملخص الحساب/ }).getAttribute("aria-current") === "page", "the app opens on the summary");
