@@ -138,6 +138,8 @@ await tab(sara, /ملخص الحساب/);
 const ahmadRow = await text(sara, ".acc.in .row:has-text('أحمد') .bal");
 check(ahmadRow.includes("١٠ د.أ"), "Ahmad is under 'owed to me' with his amount", `Ahmad's row: ${ahmadRow}`);
 check((await text(sara, ".acc.in .acc-sum")).includes("١٠"), "total owed to me");
+const openAmt = await text(sara, ".open-items .oi-row:has-text('تكسي') .num");
+check(openAmt.startsWith("لك "), "open debts say 'لك' next to the amount, not colour alone", `open debt amount: ${openAmt}`);
 await tab(sara, /مجموعاتي/);
 
 // ───────── Create a group and add both friends ─────────
