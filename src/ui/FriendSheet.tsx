@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { findDuplicateDebt } from "../core/activity";
 import {
   isDebtItem, manualTxn, moveToPhone, paidStates, reversalOf, reversedIds, settlementFor, signedFor, type ManualAction, type Txn,
 } from "../core/ledger";
@@ -34,7 +35,7 @@ function chipFor(t: Txn, me: Phone, s: Strings): { text: string; cls: string } {
   return mine ? { text: s.theyOweMeTab, cls: "p" } : { text: s.iOweThemTab, cls: "o" };
 }
 
-type Panel = null | { kind: "sent"; txn: Txn } | { kind: "settle" } | { kind: "undo"; txn: Txn } | { kind: "share" } | { kind: "addPhone" } | { kind: "rename" } | { kind: "cliq" };
+type Panel = null | { kind: "sent"; txn: Txn } | { kind: "dup"; txn: Txn } | { kind: "settle" } | { kind: "undo"; txn: Txn } | { kind: "share" } | { kind: "addPhone" } | { kind: "rename" } | { kind: "cliq" };
 
 export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
   phone: Phone; onClose: () => void; onOpenFriend?: (p: Phone) => void;
@@ -59,6 +60,15 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
   const paid = useMemo(() => paidStates(f?.txns ?? []), [f?.txns]);
   // The entry form opens on its own only for a new friend; otherwise the lists come first
   const [showForm, setShowForm] = useState(() => !!startAction || !(f?.txns.length));
+  // Opened to record a debt: the cursor waits in the amount, nothing else to tap first
+  const amountRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!startAction) return;
+    const el = amountRef.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView?.({ block: "center" });
+  }, [startAction]);
 
   if (!f) return null;
   const reg = registered(phone);
@@ -100,13 +110,20 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
     else window.open(waLink(phone, msg), "_blank", "noopener");
   }
 
-  async function record(e: React.FormEvent) {
-    e.preventDefault();
+  async function record(e: React.FormEvent | null, sure = false) {
+    e?.preventDefault();
     const fils = parseJod(amount);
     if (!fils || fils <= 0) { setErr(s.amountMissing); return; }
+    const draft = manualTxn(action, me, phone, fils, note.trim(), myName);
+    // The other person may have recorded the same debt already: ask before saving it twice
+    if (!sure) {
+      const dup = findDuplicateDebt(f!.txns, draft);
+      if (dup) { setErr(""); setPanel({ kind: "dup", txn: dup }); return; }
+    }
     setErr(""); setBusy(true);
+    if (panel?.kind === "dup") setPanel(null);
     try {
-      const [t] = await backend.addTxns([manualTxn(action, me, phone, fils, note.trim(), myName)]);
+      const [t] = await backend.addTxns([draft]);
       setAmount(""); setNote("");
       // Only ask in-page when the setting says "ask"; otherwise the message already opened
       if (reg !== true && !local && getNotifyVia() === "ask") setPanel({ kind: "sent", txn: t });
@@ -175,7 +192,7 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
           <button className="link-btn" onClick={() => { setNewPhone(""); setPanel({ kind: "addPhone" }); }}>＋ {s.addPhoneLink}</button>
         </> : <>
           <span dir="ltr">{displayPhone(phone)}</span>
-          <span>{reg ? `· ${s.hasApp}` : reg === false ? `· ${s.noApp}` : ""}</span>
+          <span>{reg ? `· ${s.hasApp(f.name)}` : reg === false ? `· ${s.noApp(f.name)}` : ""}</span>
         </>}
         <button className="link-btn" onClick={() => { setNewName(f.name); setPanel({ kind: "rename" }); }}>
           {f.saved ? s.rename : s.saveFriend}
@@ -193,7 +210,7 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
       )}
 
       <div className="big-bal">
-        <div className="lbl">{cls === "pos" ? s.owesMe : cls === "neg" ? s.iOweThem : s.balance}</div>
+        <div className="lbl">{cls === "pos" ? s.owesMe(f.name) : cls === "neg" ? s.iOweThem(f.name) : s.balance}</div>
         <div className={`amt num ${cls}`}>{jod(Math.abs(f.balance))}</div>
       </div>
 
@@ -248,15 +265,28 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
         <div className="form">
           <div>
             <label className="l" htmlFor="amt">{s.amount} ({s.jod})</label>
-            <input id="amt" inputMode="decimal" dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.000" />
+            <input id="amt" ref={amountRef} inputMode="decimal" dir="ltr" value={amount} placeholder="0.000"
+              onChange={(e) => { setAmount(e.target.value); if (panel?.kind === "dup") setPanel(null); }} />
           </div>
           <div>
             <label className="l" htmlFor="nt">{s.note}</label>
             <input id="nt" value={note} onChange={(e) => setNote(e.target.value)} placeholder={s.notePh} maxLength={80} />
           </div>
         </div>
+        {panel?.kind === "dup" && (
+          <div className="confirm calm" role="alertdialog" aria-label={s.dupSame}>
+            <span>{s.dupBy(
+              panel.txn.createdBy === me ? null : panel.txn.createdByName || f.name,
+              jod(panel.txn.amount), panel.txn.note, dateLabel(panel.txn.createdAt, s),
+            )}</span>
+            <div className="actions">
+              <button type="button" className="btn" onClick={() => { setPanel(null); setAmount(""); setNote(""); toast(s.dupSkipped); }}>{s.dupSame}</button>
+              <button type="button" className="btn ghost" disabled={busy} onClick={() => record(null, true)}>{s.dupNew}</button>
+            </div>
+          </div>
+        )}
         {err && <p className="err">{err}</p>}
-        <button className={`btn big ${action === "hePaidMe" ? "owe" : "paid"}`} disabled={busy}>
+        <button className={`btn big ${action === "hePaidMe" ? "owe" : "paid"}`} disabled={busy || panel?.kind === "dup"}>
           {s.recordIt}
         </button>
       </form>}

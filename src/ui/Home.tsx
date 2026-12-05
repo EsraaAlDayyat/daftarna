@@ -23,7 +23,7 @@ import { useT } from "./i18n";
 type Open =
   | { kind: "friend"; phone: Phone; back?: Open; action?: ManualAction }
   | { kind: "quickDebt"; action?: ManualAction; back?: Open }
-  | { kind: "add"; groupId?: string; back?: Open }
+  | { kind: "add"; groupId?: string; back?: Open; action?: ManualAction }
   | { kind: "split"; groupId?: string; orderId?: string; back?: Open }
   | { kind: "order"; id: string; back?: Open }
   | { kind: "operation"; groupId: string; back?: Open }
@@ -125,7 +125,10 @@ export function Home() {
         ) : tab === "friends" ? (
           <FriendsTab friends={friends} onFriend={openFriend} onAdd={() => setOpen({ kind: "add" })} />
         ) : (
-          <AccountsTab friends={friends} onFriend={openFriend} onAdd={() => setOpen({ kind: "add" })} part={accPart} setPart={setAccPart} />
+          <AccountsTab friends={friends} onFriend={openFriend} part={accPart} setPart={setAccPart}
+            // A new debt from the summary: after picking the person, straight to the amount
+            onDebtWith={(p) => setOpen({ kind: "friend", phone: p, action: "iLentHim" })}
+            onAdd={() => setOpen({ kind: "add", action: "iLentHim" })} />
         )}
       </div>
 
@@ -159,7 +162,7 @@ export function Home() {
       {open?.kind === "quickDebt" && open.action && (
         <NewDebtSheet friends={friends} title={open.action === "iLentHim" ? t.iLentWho : t.hePaidWho} onClose={back}
           onPick={(p) => setOpen({ kind: "friend", phone: p, action: open.action })}
-          onAdd={() => setOpen({ kind: "add" })} />
+          onAdd={() => setOpen({ kind: "add", action: open.action })} />
       )}
 
       {!open && (
@@ -169,7 +172,7 @@ export function Home() {
       )}
       {open?.kind === "add" && (
         <AddFriendSheet groupId={open.groupId} onClose={back}
-          onAdded={(p) => setOpen(open.groupId ? { kind: "group", id: open.groupId } : { kind: "friend", phone: p })} />
+          onAdded={(p) => setOpen(open.groupId ? { kind: "group", id: open.groupId } : { kind: "friend", phone: p, action: open.action })} />
       )}
       {open?.kind === "split" && (
         <SplitFlow groupId={open.groupId} orderId={open.orderId} onClose={back}

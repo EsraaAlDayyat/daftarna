@@ -343,7 +343,7 @@ export function OperationSheet({ groupId, onClose, onBill, onOuting, onDone, onD
                   const sms = getNotifyVia() === "sms";
                   return (
                     <div key={tx.id} className="share-row">
-                      <span className="who"><b>{nameOf(tx.debtor)}</b><span>{reg ? t.hasApp : t.noApp}</span></span>
+                      <span className="who"><b>{nameOf(tx.debtor)}</b><span>{reg ? t.hasApp(shortName(tx.debtor)) : t.noApp(shortName(tx.debtor))}</span></span>
                       <span className="amt num">{jod(tx.amount)}</span>
                       <span className="send-pair">
                         <a className={`btn small ${reg || sms ? "ghost" : "wa"}`} href={waLink(tx.debtor, msg)} target="_blank" rel="noopener" aria-label={t.waTo(nameOf(tx.debtor))}><WhatsApp />{t.whatsapp}</a>

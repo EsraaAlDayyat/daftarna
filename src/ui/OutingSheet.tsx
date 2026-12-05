@@ -48,7 +48,8 @@ export function OutingSheet({ id, onClose }: { id: string; onClose: () => void }
     }));
     setBusy(true);
     try {
-      if (news.length) await backend.addTxns(news);
+      // Entries take the outing's id, so the group page can say «مقسّمة» next to it
+      if (news.length) await backend.addTxns(news, undefined, o.id);
       backend.closeOrder(o.id).catch(() => { /* stays open; harmless */ });
       setSaved(r);
       setStep("done");

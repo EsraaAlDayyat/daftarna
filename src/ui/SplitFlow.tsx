@@ -187,9 +187,10 @@ export function SplitFlow({ onClose, onDone, groupId, orderId }: {
       .map(([p, v]) => ({ creditor: payer, debtor: p, amount: v, kind: "split", note: label, createdBy: me, createdByName: myName, ...(group ? { groupId: group.id } : {}) }));
     setBusy(true);
     try {
+      // From an order: the bill takes the order's id, so the group page can say «مقسّمة» next to it
       const out = await backend.addTxns(news, {
         restaurant: restaurant.trim(), payer, items: validItems, eaters, extras: billExtras, shares: r.shares, total: r.total,
-      });
+      }, order?.id);
       setMade(out);
       // The bill came in, so the order is done
       if (order) backend.closeOrder(order.id).catch(() => { /* stays open; harmless */ });
@@ -391,7 +392,7 @@ export function SplitFlow({ onClose, onDone, groupId, orderId }: {
                 const msg = waTxnMessage(tx, me, nameOf(tx.debtor), balanceAfter([...txns.filter((x) => x.parties.includes(tx.debtor) && x.id !== tx.id), tx], me), dialect);
                 return (
                   <div key={tx.id} className="share-row">
-                    <span className="who"><b>{nameOf(tx.debtor)}</b><span>{reg ? t.hasApp : t.noApp}</span></span>
+                    <span className="who"><b>{nameOf(tx.debtor)}</b><span>{reg ? t.hasApp(nameOf(tx.debtor)) : t.noApp(nameOf(tx.debtor))}</span></span>
                     <span className="amt num">{jod(tx.amount)}</span>
                     <span className="send-pair">
                       <a className={`btn small ${reg || getNotifyVia() === "sms" ? "ghost" : "wa"}`} href={waLink(tx.debtor, msg)} target="_blank" rel="noopener" aria-label={t.waTo(nameOf(tx.debtor))}><WhatsApp />{t.whatsapp}</a>

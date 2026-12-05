@@ -204,6 +204,7 @@ export function createDemoBackend(): Backend {
       if (!me) throw new Error("not-signed-in");
       // Same submission again: it's already recorded
       if (opId && store.bills.some((b) => b.id === opId)) return store.txns.filter((x) => x.billId === opId);
+      if (opId && store.txns.some((x) => x.id.startsWith(`${opId}-`))) return store.txns.filter((x) => x.id.startsWith(`${opId}-`));
       const now = Date.now();
       let billId: string | undefined;
       if (bill) {
@@ -211,12 +212,13 @@ export function createDemoBackend(): Backend {
         const parties = [...new Set([me, bill.payer, ...Object.keys(bill.shares)])];
         store.bills.push({ ...bill, id: billId, createdBy: me, parties, createdAt: now });
       }
-      const made = news.map((t) => {
+      const made = news.map((t, i) => {
         if (t.createdBy !== me) throw new Error("permission-denied");
         const isParty = t.creditor === me || t.debtor === me;
         if (!isParty && !(bill && t.creditor === bill.payer)) throw new Error("permission-denied");
         if (t.kind === "reversal" && store.txns.some((x) => x.reverses === t.reverses)) throw new Error("already-reversed");
-        return makeTxn({ ...t, billId: billId ?? t.billId }, uid(), now);
+        // Same ids as Firebase: `${opId}-${i}` for a submission with an id
+        return makeTxn({ ...t, billId: billId ?? t.billId }, opId ? `${opId}-${i}` : uid(), now);
       });
       store.txns.push(...made);
       save();
