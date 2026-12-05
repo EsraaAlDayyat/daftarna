@@ -226,6 +226,7 @@ export function AccountsTab({ friends, onFriend, onAdd, part: openPart, setPart:
             <span className="bar" aria-hidden="true"><i className="neg" style={{ width: both ? `${(outSum / both) * 100}%` : "0%" }} /></span>
           </div>
         </div>
+        {friends.length > 0 && <p className="net-note">{t.netNote}</p>}
       </section>
 
       <OpenItems friends={friends} onFriend={onFriend} />

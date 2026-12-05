@@ -19,6 +19,23 @@ export function words(text: string): string[] {
   return text.split(/[\s,،+/\-()×*]+/).map(normalizeWord).filter((w) => w.length >= 2 && !STOP.has(w) && !/^\d+$/.test(w));
 }
 
+/**
+ * The member whose name the user typed by hand, e.g. "امل" for "أمل" or "أمل محمد".
+ * Matches the full name, or the first name when one word is typed, after
+ * normalizeWord on both sides. Returns undefined when nobody or more than one
+ * person matches, so a guess is never made between two people.
+ */
+export function findMemberByName<T extends string>(typed: string, members: { id: T; name: string }[]): T | undefined {
+  const parts = (s: string) => s.trim().split(/\s+/).map(normalizeWord).filter(Boolean);
+  const tw = parts(typed);
+  if (!tw.length) return undefined;
+  const pick = (ok: (mw: string[]) => boolean) => {
+    const hits = members.filter((m) => ok(parts(m.name)));
+    return hits.length === 1 ? hits[0].id : undefined;
+  };
+  return pick((mw) => mw.join(" ") === tw.join(" ")) ?? (tw.length === 1 ? pick((mw) => mw[0] === tw[0]) : undefined);
+}
+
 /** Two words match when equal, or one starts with the other (شاورما / شاورمه, عصير / عصيرات). */
 function close(a: string, b: string): boolean {
   if (a === b) return true;

@@ -245,7 +245,6 @@ label.l, span.l { display: block; font-size: 14px; color: var(--ink-soft); margi
 .entry .amt { font-weight: 500; text-align: end; }
 .entry .meta { font-size: 12.5px; color: var(--ink-soft); }
 .entry.void .txt, .entry.void .amt { text-decoration: line-through; opacity: .5; }
-.entry .undo { grid-column: 2; justify-self: end; background: none; border: 0; color: var(--ink-soft); font-size: 13px; cursor: pointer; padding: 4px 0; text-decoration: underline; }
 .chip { display: inline-block; font-size: 12px; font-weight: 500; padding: 1px 10px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); margin-inline-end: 6px; }
 .chip.p { background: var(--paid-bg); color: var(--paid); }
 .chip.o { background: var(--owe-bg); color: var(--owe); }
@@ -331,11 +330,6 @@ label.l, span.l { display: block; font-size: 14px; color: var(--ink-soft); margi
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* Dialect switch */
-.dialects { display: inline-flex; gap: 4px; background: var(--sheet); border-radius: 99px; padding: 4px; box-shadow: var(--shadow); align-self: flex-start; }
-.dialects button { border: 0; background: transparent; border-radius: 99px; padding: 4px 14px; min-height: 36px; font-weight: 500; cursor: pointer; color: var(--ink-soft); }
-.dialects button[aria-checked="true"] { background: var(--accent); color: var(--on-accent); }
-
 /* Bottom tabs */
 .tabbar {
   position: fixed; inset-inline: 0; bottom: 0; z-index: 5;
@@ -371,12 +365,21 @@ label.l, span.l { display: block; font-size: 14px; color: var(--ink-soft); margi
 .seg.two { grid-template-columns: 1fr 1fr; }
 .seg.two button { min-height: 60px; font-size: 17px; }
 
-/* A short saying under the dialect switch on sign-in */
+/* A short saying on sign-in */
 .saying { margin: -6px 0 0; color: var(--accent); font-size: 17px; font-weight: 500; }
 
 /* Comments under an entry */
 .entry-actions { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.entry .undo { grid-column: auto; }
+/* "⋯" menu on an entry: strike a debt lives here, never next to "paid" */
+.more-menu { position: relative; display: inline-flex; }
+.more-btn { border: 0; background: none; color: var(--ink-soft); min-width: 44px; min-height: 44px; border-radius: 12px; display: grid; place-items: center; cursor: pointer; }
+.more-btn svg { width: 22px; height: 22px; fill: currentColor; }
+.more-btn[aria-expanded="true"] { background: var(--paper); }
+.more-list { position: absolute; top: 100%; inset-inline-end: 0; z-index: 5; min-width: 160px; background: var(--sheet); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; display: flex; flex-direction: column; }
+.more-list button { border: 0; background: none; text-align: start; padding: 10px 12px; min-height: 44px; border-radius: 10px; font: inherit; color: var(--ink); cursor: pointer; }
+.more-list button:hover, .more-list button:focus-visible { background: var(--paper); }
+.more-list button.danger { color: var(--owe); }
+.entry .confirm { grid-column: 1 / -1; }
 .talk { border: 0; background: none; padding: 4px 0; cursor: pointer; color: var(--ink-soft); font-size: 13.5px; font-weight: 500; }
 .talk.has { color: var(--accent); }
 .thread { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; background: var(--paper); border-radius: 16px; padding: 10px; }
@@ -497,7 +500,6 @@ label.l, span.l { display: block; font-size: 14px; color: var(--ink-soft); margi
 
 /* ───── Sign-in (Stitch design) ───── */
 .login { justify-content: flex-start; gap: 18px; padding-top: 20px; }
-.login .dialects { align-self: flex-start; }
 .login-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; margin-top: 8px; }
 .app-icon { position: relative; width: 112px; height: 112px; border-radius: 30px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; box-shadow: none; }
 .app-icon > svg { width: 56px; height: 56px; stroke-width: 1.8; }
@@ -546,33 +548,12 @@ label.l, span.l { display: block; font-size: 14px; color: var(--ink-soft); margi
 .ph-done { flex: 1; font-size: 20px; font-weight: 500; padding: 0 8px; }
 .phone-field .ok { color: var(--paid); display: grid; place-items: center; padding-inline-end: 8px; }
 .phone-field .ok svg { width: 24px; height: 24px; }
-.dialect-cards { display: flex; flex-direction: column; gap: 10px; }
-.dcard { border: 2px solid transparent; background: var(--paper); border-radius: 20px; padding: 14px; display: flex; gap: 12px; align-items: flex-start; text-align: start; cursor: pointer; color: var(--ink); }
-.dcard[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
-.dcard .flag { width: 44px; height: 44px; border-radius: 50%; background: var(--sheet); display: grid; place-items: center; font-size: 22px; flex: none; }
-.dcard .who { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.dcard .who b { font-size: 17px; font-weight: 500; }
-.dcard .who .muted { font-size: 13.5px; }
-.dcard .ex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.dcard .ex span { background: var(--sheet); border-radius: 99px; padding: 3px 10px; font-size: 13px; font-weight: 500; }
-.dcard .radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink-soft); flex: none; margin-top: 10px; }
-.dcard[aria-checked="true"] .radio { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 45%, transparent 50%); }
 .secure-card { margin: 0; align-items: flex-start; }
 .secure-card .muted { line-height: 1.6; font-size: 14px; }
 .next-step { margin: -4px 0 8px; text-align: center; color: var(--ink-soft); font-size: 13.5px; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .dot-g { width: 8px; height: 8px; border-radius: 50%; background: var(--paid); }
 .tip-card.soft.welcome .ic { background: var(--accent); color: var(--on-accent); }
 .profile-pic .av { border-radius: 50%; }
-.dcard .who .muted { white-space: normal; overflow: visible; }
-.dcard .ex { flex-direction: row; }
-.dcard .ex span { display: inline-block; width: auto; white-space: nowrap; }
-.dcard { position: relative; padding-inline-end: 44px; }
-.dcard .radio { position: absolute; top: 16px; inset-inline-end: 14px; margin: 0; }
-.dcard .ex span { padding: 3px 9px; font-size: 12.5px; }
-.dcard { gap: 10px; padding-inline-end: 38px; }
-.dcard .radio { inset-inline-end: 12px; }
-.dcard .ex { gap: 4px; }
-.dcard .ex span { padding: 2px 8px; font-size: 12px; }
 
 /* ───── Settings ───── */
 .settings-list { gap: 12px; }
@@ -657,6 +638,7 @@ label.l, span.l { display: block; font-size: 14px; color: var(--ink-soft); margi
 .split2 { display: grid; grid-template-columns: 1fr 1px 1fr; gap: 14px; }
 .split2::before { content: ""; grid-column: 2; grid-row: 1; background: var(--line); }
 .split2 .cell:first-child { grid-column: 1; grid-row: 1; } .split2 .cell:last-child { grid-column: 3; grid-row: 1; }
+.hero .net-note { margin: 12px 0 0; text-align: center; font-size: 13.5px; line-height: 1.6; color: var(--ink-soft); }
 .cell { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .cell .lbl { font-size: 13.5px; color: var(--ink-soft); }
 .cell b { font-size: 24px; font-weight: 500; }

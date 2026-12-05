@@ -12,6 +12,7 @@ import { Avatar } from "./Avatar";
 import { Bell, FileText, Handshake, Pencil, Plus, WhatsApp } from "./icons";
 import { IconTile } from "./IconTile";
 import { PayToggle } from "./PayToggle";
+import { MoreMenu } from "./MoreMenu";
 import { normalizeCliq } from "../core/cliq";
 import { balanceAfter } from "./model";
 import { dateLabel } from "./util";
@@ -136,7 +137,7 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
       // Only ask in-page when the setting says "ask"; otherwise the message already opened
       if (reg !== true && !local && getNotifyVia() === "ask") setPanel({ kind: "sent", txn: r });
       tellThem(r);
-      toast(s.cancelled);
+      toast(s.struck);
     } catch { toast(s.tryAgain); }
     finally { setBusy(false); }
   }
@@ -276,12 +277,6 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
           <div className="actions"><button className="btn paid" disabled={busy} onClick={settle}>{s.yesSettle}</button><button className="btn ghost" onClick={() => setPanel(null)}>{s.no}</button></div>
         </div>
       )}
-      {panel?.kind === "undo" && (
-        <div className="confirm">
-          <span>{s.cancelConfirm(panel.txn.note || chipFor(panel.txn, me, s).text, jod(panel.txn.amount))}</span>
-          <div className="actions"><button className="btn owe" disabled={busy} onClick={() => undo(panel.txn)}>{s.yesCancel}</button><button className="btn ghost" onClick={() => setPanel(null)}>{s.no}</button></div>
-        </div>
-      )}
 
       {panel?.kind === "share" && (
         <div className="confirm calm share-pick">
@@ -321,7 +316,7 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
                       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
                       {s.theyAdded(t.createdByName || f.name)}
                     </button>
-                  )}{isVoid ? ` · ${s.cancelledTag}` : ""}
+                  )}{isVoid ? ` · ${s.struckTag}` : ""}
                 </div>
               </div>
               <div className={`amt num ${v > 0 ? "pos" : "neg"}`}>{jod(t.amount)}<span className="sr-only">{v > 0 ? ` ${s.owedShort}` : ` ${s.oweShort}`}</span></div>
@@ -336,8 +331,21 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
                   );
                 })()}
                 {ps && <PayToggle txn={t} left={ps.left} done={ps.done} phone={phone} name={f.name} history={f.txns} />}
-                {canUndo && <button className="undo" onClick={() => setPanel({ kind: "undo", txn: t })}>{s.cancel}</button>}
+                {canUndo && (
+                  <MoreMenu label={s.moreFor(t.note || c.text)}
+                    items={[{ label: s.strikeDebt, danger: true, onSelect: () => setPanel({ kind: "undo", txn: t }) }]} />
+                )}
               </div>
+              {panel?.kind === "undo" && panel.txn.id === t.id && (
+                // Shown right under the entry, naming the amount and the person, so a strike is never one tap
+                <div className="confirm" role="alertdialog" aria-label={s.strikeDebt}>
+                  <span>{s.strikeConfirm(t.note || c.text, jod(t.amount), f.name)}</span>
+                  <div className="actions">
+                    <button className="btn owe" disabled={busy} onClick={async () => { await undo(t); setPanel((cur) => (cur?.kind === "undo" ? null : cur)); }}>{s.yesStrike}</button>
+                    <button className="btn ghost" onClick={() => setPanel(null)}>{s.no}</button>
+                  </div>
+                </div>
+              )}
               {openThread === t.id && <Thread txn={t} />}
             </div>
           );

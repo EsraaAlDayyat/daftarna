@@ -321,6 +321,7 @@ check(await sara.getByLabel("المبلغ (د.أ)").isVisible(), "the quick butt
 check(await sara.getByRole("button", { name: /له عندي/ }).getAttribute("aria-pressed") === "true", "with the chosen side already picked");
 await sara.getByRole("button", { name: "إغلاق" }).click();
 check(await sara.locator(".open-items").isVisible(), "the summary lists debts not paid yet");
+check(await sara.locator(".hero .net-note").isVisible(), "the summary says its totals are net per person");
 {
   const row = sara.locator(".open-items .oi-row").first();
   await row.getByRole("button", { name: /لم يُدفع/ }).click();
@@ -408,7 +409,7 @@ await ahmad.locator(".acc.out .row:has-text('سارة')").click();
 await shot(ahmad, "ahmad-friend");
 check(!(await ahmad.getByLabel("المبلغ (د.أ)").isVisible()), "with entries, the form is tucked away and the lists come first");
 check(await ahmad.locator(".entry.by-other .by-badge").first().isVisible(), "entries Sara added show a lock badge on Ahmad's side");
-check((await ahmad.locator(".entry.by-other").first().getByRole("button", { name: "إلغاء" }).count()) === 0, "and he can't cancel them");
+check((await ahmad.locator(".entry.by-other").first().getByRole("button", { name: /خيارات أخرى/ }).count()) === 0, "and he can't strike them");
 check(await ahmad.getByRole("button", { name: /دين جديد/ }).isVisible(), "'دين جديد' opens the form");
 await ahmad.getByRole("button", { name: "كشف حساب", exact: true }).click();
 check(await ahmad.getByRole("link", { name: /رسالة واتساب/ }).isVisible(), "the statement can go as a WhatsApp message or a PDF");
@@ -436,8 +437,11 @@ check((await sara.locator(".acc .row:has-text('أحمد')").count()) === 0, "onc
 // ───────── Reverse an entry ─────────
 await sara.locator(".acc .row:has-text('لينا')").first().click();
 const before = await text(sara, ".big-bal");
-await sara.getByRole("button", { name: "إلغاء" }).first().click();
-await sara.getByRole("button", { name: "نعم، ألغِها" }).click();
+check((await sara.locator(".entry-actions").getByRole("button", { name: "إلغاء" }).count()) === 0, "no one-tap cancel next to 'not paid'");
+await sara.getByRole("button", { name: /خيارات أخرى/ }).first().click();
+await sara.getByRole("menuitem", { name: "شطب الدين" }).click();
+check(await sara.locator(".entry .confirm").getByText(/لينا/).isVisible(), "the strike confirmation names the person");
+await sara.getByRole("button", { name: "نعم، اشطبه" }).click();
 await sara.waitForTimeout(400);
 check((await sara.locator(".entry.void").count()) === 1, "a reversed entry stays in history, struck through");
 await shot(sara, "sara-lina-reversal");
