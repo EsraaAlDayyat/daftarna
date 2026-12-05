@@ -863,3 +863,7 @@ input, select, textarea { background: var(--sheet); }
 .qd.pos .qd-ic { background: var(--paid-bg); color: var(--paid); }
 .qd.neg .qd-ic { background: var(--owe-bg); color: var(--owe); }
 .qd-ic svg { width: 22px; height: 22px; }
+
+/* Group page: order status and latest operations (SPEC item 10) */
+.order-status { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.row.void .who b, .row.void .bal { text-decoration: line-through; opacity: .6; }

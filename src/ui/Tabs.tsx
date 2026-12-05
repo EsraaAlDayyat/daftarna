@@ -144,8 +144,10 @@ function RemindSheet({ friends, onClose }: { friends: Friend[]; onClose: () => v
 // ───────────────────────── Settle my accounts ─────────────────────────
 
 
-export function AccountsTab({ friends, onFriend, onAdd, part: openPart, setPart: setOpenPart }: {
+export function AccountsTab({ friends, onFriend, onDebtWith, onAdd, part: openPart, setPart: setOpenPart }: {
   friends: Friend[]; onFriend: (p: Phone) => void; onAdd: () => void;
+  /** Opens the person with the debt form ready and the cursor in the amount. */
+  onDebtWith: (p: Phone) => void;
   part: "in" | "out" | null; setPart: (p: "in" | "out" | null) => void;
 }) {
   const { t } = useDialect();
@@ -248,7 +250,7 @@ export function AccountsTab({ friends, onFriend, onAdd, part: openPart, setPart:
 
       {newDebt && (
         <NewDebtSheet friends={friends} onClose={() => setNewDebt(false)}
-          onPick={(p) => { setNewDebt(false); onFriend(p); }}
+          onPick={(p) => { setNewDebt(false); onDebtWith(p); }}
           onAdd={() => { setNewDebt(false); onAdd(); }} />
       )}
       {pick && <PickFriendSheet friends={[...theyOwe, ...iOwe]} onClose={() => setPick(false)} onPick={(p) => { setPick(false); onFriend(p); }} />}

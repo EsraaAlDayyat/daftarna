@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { jod } from "../core/money";
+import { groupActivity, orderStatus } from "../core/activity";
+import { jod, type Fils } from "../core/money";
 import type { Phone } from "../core/phone";
 import type { Group } from "../data/backend";
 import { useApp } from "./AppContext";
@@ -10,7 +11,13 @@ import { IconTile } from "./IconTile";
 import { DeleteToggle } from "./DeleteToggle";
 import { groupBalance } from "./model";
 import { clearInvite, inviteLink } from "./invite";
-import { useT } from "./i18n";
+import { dateLabel } from "./util";
+import { useT, type Strings } from "./i18n";
+
+/** An amount always with «لك» or «عليك», never the colour alone. */
+function mineText(v: Fils, t: Strings): string {
+  return v > 0 ? `${t.owedShort} ${jod(v)}` : v < 0 ? `${t.oweShort} ${jod(-v)}` : t.notForMe;
+}
 
 export const GROUP_EMOJIS = ["🍕", "💼", "🏠", "☕", "✈️", "⚽", "🎓", "🎉"];
 
@@ -91,7 +98,7 @@ export function GroupSheet({ id, onClose, onFriend, onAddMember, onOperation, on
   id: string; onClose: () => void; onFriend: (p: Phone) => void; onAddMember: () => void; onOperation: () => void;
   onOrder: (orderId: string) => void;
 }) {
-  const { groups, friends, me, myName, orders, backend, toast } = useApp();
+  const { groups, friends, me, myName, orders, backend, toast, txns } = useApp();
   const [starting, setStarting] = useState(false);
   async function start(kind?: "outing") {
     setStarting(true);
@@ -120,7 +127,14 @@ export function GroupSheet({ id, onClose, onFriend, onAddMember, onOperation, on
   const alone = others.length === 0;
   // The invite card is open while you're alone in the group, and folds away once people have joined
   const showInvite = invite ?? alone;
-  const openOrders = orders.filter((o) => o.groupId === g.id && o.status === "open").sort((a, b) => b.createdAt - a.createdAt);
+  // Open orders wait for their bill; split ones say what they came to (the last three)
+  const groupOrders = orders.filter((o) => o.groupId === g.id).sort((a, b) => b.createdAt - a.createdAt);
+  const openOrders = groupOrders.filter((o) => o.status === "open");
+  const splitOrders = groupOrders.flatMap((o) => {
+    const st = orderStatus(o, txns, me);
+    return o.status === "done" && st?.state === "split" ? [{ o, st }] : [];
+  }).slice(0, 3);
+  const activity = groupActivity(txns, g.id, me);
 
   return (
     <Sheet title={g.name} lead={<span className="g-emoji" aria-hidden="true">{g.emoji}</span>} onClose={onClose} full>
@@ -159,7 +173,7 @@ export function GroupSheet({ id, onClose, onFriend, onAddMember, onOperation, on
                 <span className="who"><b>{name}</b></span>
                 <span className={`bal num ${cls}`}>
                   {cls === "zero" ? t.settled : jod(Math.abs(bal))}
-                  <small>{cls === "pos" ? t.owesMe : cls === "neg" ? t.iOweThem : ""}</small>
+                  <small>{cls === "pos" ? t.owedShort : cls === "neg" ? t.oweShort : ""}</small>
                 </span>
               </button>
               {g.createdBy === me && (
@@ -172,7 +186,7 @@ export function GroupSheet({ id, onClose, onFriend, onAddMember, onOperation, on
         })}
       </div>
 
-      {openOrders.length > 0 && (
+      {(openOrders.length > 0 || splitOrders.length > 0) && (
         <section className="orders">
           <div className="section-h"><h3>{t.orders}</h3></div>
           {openOrders.map((o) => {
@@ -182,7 +196,11 @@ export function GroupSheet({ id, onClose, onFriend, onAddMember, onOperation, on
               <div key={o.id} className="row-wrap">
               <button className="row" onClick={() => onOrder(o.id)}>
                 <span className="g-emoji" aria-hidden="true">{outing ? "🏕️" : "🛒"}</span>
-                <span className="who"><b>{o.title}</b><span>{(outing ? t.outingFilled : t.orderFilled)(filled, o.parties.length)}</span></span>
+                <span className="who">
+                  <b>{o.title}</b>
+                  <span className="order-status waiting">{outing ? t.outingWaiting : t.orderWaiting}</span>
+                  <span>{(outing ? t.outingFilled : t.orderFilled)(filled, o.parties.length)}</span>
+                </span>
               </button>
                 <DeleteToggle label={o.title} onConfirm={async () => {
                   try { await backend.closeOrder(o.id); toast(t.orderRemoved); } catch { toast(t.tryAgain); }
@@ -190,8 +208,34 @@ export function GroupSheet({ id, onClose, onFriend, onAddMember, onOperation, on
               </div>
             );
           })}
+          {splitOrders.map(({ o, st }) => (
+            <div key={o.id} className="row static">
+              <span className="g-emoji" aria-hidden="true">{o.kind === "outing" ? "🏕️" : "🛒"}</span>
+              <span className="who">
+                <b>{o.title}</b>
+                <span className="order-status done">{`${t.orderSplit} · ${mineText(st.mine, t)}`}</span>
+              </span>
+            </div>
+          ))}
         </section>
       )}
+
+      <section className="activity" aria-labelledby="activity-h">
+        <div className="section-h"><h3 id="activity-h">{t.activityTitle}</h3></div>
+        {!activity.length ? <p className="muted">{t.activityEmpty}</p> : (
+          <div className="list">
+            {activity.map((a) => (
+              <div key={a.key} className={`row static${a.struck ? " void" : ""}`}>
+                <span className="who">
+                  <b>{a.type === "payment" ? `${t.chipPayment}: ${a.note.replace(/^سداد: /, "") || t.debtWord}` : a.note || t.debtWord}</b>
+                  <span className="muted">{dateLabel(a.at, t)} · {a.byMe ? t.activityByMe : t.activityBy(a.byName)}{a.struck ? ` · ${t.struckTag}` : ""}</span>
+                </span>
+                <span className={`bal num ${a.mine > 0 ? "pos" : a.mine < 0 ? "neg" : "zero"}`}>{mineText(a.mine, t)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section className="group-end">
         {!ending ? (
