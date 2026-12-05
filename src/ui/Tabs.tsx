@@ -488,7 +488,7 @@ function OpenItems({ friends, onFriend }: { friends: Friend[]; onFriend: (p: Pho
                 <b>{f.name}</b>
                 <span className="muted">{x.note || t.debtWord} · {days(x) === 0 ? t.today : t.daysAgo(days(x))}{x.createdBy !== me ? ` · 🔒 ${t.theyAdded(x.createdByName || f.name)}` : ""}</span>
               </span>
-              <span className={`num ${mine ? "pos" : "neg"}${done ? " struck" : ""}`}>{jod(done ? x.amount : left)}</span>
+              <span className={`num ${mine ? "pos" : "neg"}${done ? " struck" : ""}`}>{`${mine ? t.owedShort : t.oweShort} ${jod(done ? x.amount : left)}`}</span>
             </button>
             <PayToggle txn={x} left={left} done={done} phone={f.phone} name={f.name} history={f.txns}
               onPaid={(id) => setPaidNow((s) => new Set(s).add(id))} />
