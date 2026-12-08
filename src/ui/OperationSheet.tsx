@@ -1,13 +1,13 @@
 import { useMemo, useRef, useState } from "react";
-import type { Txn } from "../core/ledger";
-import { waTxnMessage } from "../core/messages";
-import { findMemberByName } from "../core/match";
-import { filsToInput, jod, parseJod, type Fils } from "../core/money";
+import type { Txn } from "@daftarna/core/ledger";
+import { waTxnMessage } from "@daftarna/core/messages";
+import { findMemberByName } from "@daftarna/core/match";
+import { filsToInput, jod, parseJod, type Fils } from "@daftarna/core/money";
 import {
   myImpact, operationNote, operationShares, operationTxns, validateOperation,
   type OperationInput, type OperationKind, type OperationProblem,
-} from "../core/operation";
-import { smsLink, waLink, type Phone } from "../core/phone";
+} from "@daftarna/core/operation";
+import { smsLink, waLink, type Phone } from "@daftarna/core/phone";
 import { useApp } from "./AppContext";
 import { Avatar } from "./Avatar";
 import { WhatsApp } from "./icons";

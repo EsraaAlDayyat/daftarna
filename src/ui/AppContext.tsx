@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
-import type { Txn } from "../core/ledger";
-import type { Phone } from "../core/phone";
+import type { Txn } from "@daftarna/core/ledger";
+import type { Phone } from "@daftarna/core/phone";
 import type { Backend, Contact, Group, Order, TxnComment } from "../data/backend";
 import type { Friend } from "./model";
 

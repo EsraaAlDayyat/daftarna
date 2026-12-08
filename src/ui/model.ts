@@ -1,6 +1,6 @@
-import { balancesFor, groupOpenBalance, otherParty, signedFor, type Txn } from "../core/ledger";
-import type { Fils } from "../core/money";
-import { displayPhone, type Phone } from "../core/phone";
+import { balancesFor, groupOpenBalance, otherParty, signedFor, type Txn } from "@daftarna/core/ledger";
+import type { Fils } from "@daftarna/core/money";
+import { displayPhone, type Phone } from "@daftarna/core/phone";
 import type { Contact, Group } from "../data/backend";
 
 export interface Friend {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { groupActivity, orderStatus } from "../core/activity";
-import { jod, type Fils } from "../core/money";
-import type { Phone } from "../core/phone";
+import { groupActivity, orderStatus } from "@daftarna/core/activity";
+import { jod, type Fils } from "@daftarna/core/money";
+import type { Phone } from "@daftarna/core/phone";
 import type { Group } from "../data/backend";
 import { useApp } from "./AppContext";
 import { Avatar } from "./Avatar";

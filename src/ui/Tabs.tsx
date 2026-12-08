@@ -1,9 +1,9 @@
 // The "my friends" and "settle my accounts" tabs.
 import { useMemo, useState } from "react";
-import { paidStates, settlementFor, signedFor, type Txn } from "../core/ledger";
-import { waReminder } from "../core/messages";
-import { jod } from "../core/money";
-import { displayPhone, isLocalId, smsLink, waLink, type Phone } from "../core/phone";
+import { paidStates, settlementFor, signedFor, type Txn } from "@daftarna/core/ledger";
+import { waReminder } from "@daftarna/core/messages";
+import { jod } from "@daftarna/core/money";
+import { displayPhone, isLocalId, smsLink, waLink, type Phone } from "@daftarna/core/phone";
 import { useApp } from "./AppContext";
 import { Avatar } from "./Avatar";
 import { Sheet } from "./Sheet";

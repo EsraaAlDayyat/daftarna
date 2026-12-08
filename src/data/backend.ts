@@ -1,8 +1,8 @@
-import type { NewTxn, Txn } from "../core/ledger";
-import type { Phone } from "../core/phone";
-import type { RawReceipt } from "../core/receipt";
-import type { BillExtras, BillItem } from "../core/split";
-import type { Fils } from "../core/money";
+import type { NewTxn, Txn } from "@daftarna/core/ledger";
+import type { Phone } from "@daftarna/core/phone";
+import type { RawReceipt } from "@daftarna/core/receipt";
+import type { BillExtras, BillItem } from "@daftarna/core/split";
+import type { Fils } from "@daftarna/core/money";
 
 export type Unsub = () => void;
 

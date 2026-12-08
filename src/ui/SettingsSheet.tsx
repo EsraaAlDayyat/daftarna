@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { displayPhone } from "../core/phone";
+import { displayPhone } from "@daftarna/core/phone";
 import type { PushState } from "../data/backend";
 import { useApp } from "./AppContext";
 import { Avatar } from "./Avatar";
@@ -7,7 +7,7 @@ import { Sheet } from "./Sheet";
 import { getTheme, setTheme, type Theme } from "./theme";
 import { useT } from "./i18n";
 import { InstallTip } from "./Login";
-import { normalizeCliq } from "../core/cliq";
+import { normalizeCliq } from "@daftarna/core/cliq";
 import { getNotifyVia, setNotifyVia, type NotifyVia } from "./notifyPref";
 import { Bell, Bolt, Exit, Moon, Palette, Pencil, Phone as PhoneIcon, Shield, Sun } from "./icons";
 

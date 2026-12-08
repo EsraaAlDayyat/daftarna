@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { displayPhone, normalizePhone, type Phone } from "../core/phone";
+import { displayPhone, normalizePhone, type Phone } from "@daftarna/core/phone";
 import type { Backend, PhoneSignIn } from "../data/backend";
 import { DEMO_CODE } from "../data/demoBackend";
 import { useDialect } from "./i18n";

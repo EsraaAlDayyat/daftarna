@@ -1,18 +1,18 @@
 import { useMemo, useState } from "react";
-import type { NewTxn, Txn } from "../core/ledger";
-import { waTxnMessage } from "../core/messages";
-import { filsToInput, jod, parseJod, type Fils } from "../core/money";
-import { normalizePhone, smsLink, waLink, type Phone } from "../core/phone";
+import type { NewTxn, Txn } from "@daftarna/core/ledger";
+import { waTxnMessage } from "@daftarna/core/messages";
+import { filsToInput, jod, parseJod, type Fils } from "@daftarna/core/money";
+import { normalizePhone, smsLink, waLink, type Phone } from "@daftarna/core/phone";
 import { getNotifyVia } from "./notifyPref";
-import { normalizeReceipt } from "../core/receipt";
-import { billTotal, extraKindOf, splitBill, validateSplit, type BillExtras, type BillItem } from "../core/split";
+import { normalizeReceipt } from "@daftarna/core/receipt";
+import { billTotal, extraKindOf, splitBill, validateSplit, type BillExtras, type BillItem } from "@daftarna/core/split";
 import { useApp } from "./AppContext";
 import { Sheet } from "./Sheet";
 import { Avatar } from "./Avatar";
 import { Camera, ImageIc, Pen, WhatsApp } from "./icons";
 import { balanceAfter } from "./model";
 import { newId, shrinkImage } from "./util";
-import { matchOrders } from "../core/match";
+import { matchOrders } from "@daftarna/core/match";
 import { useDialect } from "./i18n";
 
 type Step = "source" | "reading" | "items" | "people" | "assign" | "summary" | "done";
