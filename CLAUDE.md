@@ -17,8 +17,8 @@
 - **لا تغيّر `firestore.rules` ولا `functions/` دون سؤال.**
 - استخدم مهارة `daftarna-brand` (`.claude/skills/daftarna-brand/`) في كل قرار تصميم أو نص.
 - المبالغ أعداد صحيحة بالفلس دائمًا، ومجموع الحصص يساوي الفاتورة تمامًا.
-- كل نص في `i18n.ts`، لا نصوص داخل المكوّنات.
-- ابدأ بالمنطق المشترك (`src/core`، `i18n.ts`، `messages.ts`) لأنه يخدم الويب وExpo معًا.
+- كل نص في `packages/core/src/i18n.ts`، لا نصوص داخل المكوّنات.
+- ابدأ بالمنطق المشترك (`packages/core`: `i18n.ts`، `messages.ts`، والباقي) لأنه يخدم الويب وExpo وCloud Functions معًا.
 
 ## بعد كل تعديل
 
@@ -32,11 +32,12 @@ npm run lint
 
 ## البنية
 
-- `src/core/`: منطق بلا مكتبات ويب (الديون، التقسيم، الفلس، الهاتف، الرسائل) مع اختبارات Vitest.
+- `packages/core/` (`@daftarna/core`): منطق ونصوص بلا مكتبات ويب ولا React (الديون، التقسيم، الفلس، الهاتف، الرسائل، `i18n.ts`) مع اختبارات Vitest. الاستيراد: `@daftarna/core/money`. مضبوط على `lib: ES2023` بلا DOM حتى لا يتسلل إليه شيء خاص بالمتصفح.
+- `src/ui/i18n.ts`: سياق React للنصوص في الويب فقط، والنصوص نفسها من `@daftarna/core/i18n`.
 - `src/data/`: واجهة `Backend` مع `firebaseBackend` و`demoBackend`.
 - `src/ui/`: شاشات React للويب.
 - `functions/`: Cloud Functions (الإشعارات، قراءة الفواتير بـ Claude API).
-- مخطط Expo: `packages/core` مشترك، والتطبيق في `mobile/`.
+- `mobile/`: تطبيق Expo SDK 58 (Expo Router). مشروع npm مستقل (ليس workspace لأن نسخة React تختلف عن الويب)، ويأخذ الحزمة المشتركة عبر `file:../packages/core`. داخله: `npm install` ثم `npx expo start`، و`npm run typecheck`.
 
 ## المهارات الموصى بها
 

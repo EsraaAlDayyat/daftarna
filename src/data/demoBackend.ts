@@ -1,8 +1,8 @@
 // Demo backend that runs entirely in the browser, with no server. Data is kept in
 // localStorage, and each tab can sign in as a different user to see both sides.
-import { makeTxn, type NewTxn, type Txn } from "../core/ledger";
-import type { Phone } from "../core/phone";
-import type { RawReceipt } from "../core/receipt";
+import { makeTxn, type NewTxn, type Txn } from "@daftarna/core/ledger";
+import type { Phone } from "@daftarna/core/phone";
+import type { RawReceipt } from "@daftarna/core/receipt";
 import type { Backend, Bill, Contact, Group, NewBill, Order, PushState, TxnComment } from "./backend";
 
 interface Store {

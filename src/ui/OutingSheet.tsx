@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { NewTxn } from "../core/ledger";
-import { waOutingMessage } from "../core/messages";
-import { jod, type Fils } from "../core/money";
-import { computeOuting, lineHasParts, NOT_COMING, paidFromLine } from "../core/outing";
-import { smsLink, waLink, type Phone } from "../core/phone";
+import type { NewTxn } from "@daftarna/core/ledger";
+import { waOutingMessage } from "@daftarna/core/messages";
+import { jod, type Fils } from "@daftarna/core/money";
+import { computeOuting, lineHasParts, NOT_COMING, paidFromLine } from "@daftarna/core/outing";
+import { smsLink, waLink, type Phone } from "@daftarna/core/phone";
 import { useApp } from "./AppContext";
 import { Avatar } from "./Avatar";
 import { WhatsApp } from "./icons";

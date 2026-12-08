@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { balancesFor, type Txn } from "./core/ledger";
-import { commentText, notificationText } from "./core/messages";
-import { displayPhone, isLocalId, type Phone } from "./core/phone";
+import { balancesFor, type Txn } from "@daftarna/core/ledger";
+import { commentText, notificationText } from "@daftarna/core/messages";
+import { displayPhone, isLocalId, type Phone } from "@daftarna/core/phone";
 import type { Backend, Contact, Group, Order, TxnComment } from "./data/backend";
 import { createBackend } from "./data";
 import { Ctx, type AppCtx } from "./ui/AppContext";

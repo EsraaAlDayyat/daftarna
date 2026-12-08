@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { displayPhone, newLocalId, normalizePhone, type Phone } from "../core/phone";
+import { displayPhone, newLocalId, normalizePhone, type Phone } from "@daftarna/core/phone";
 import { useApp } from "./AppContext";
 import { Sheet } from "./Sheet";
 import { useT } from "./i18n";
 import { canPickContacts, pickContacts } from "./contacts";
-import { normalizeCliq } from "../core/cliq";
+import { normalizeCliq } from "@daftarna/core/cliq";
 
 export function AddFriendSheet({ onClose, onAdded, groupId }: { onClose: () => void; onAdded: (p: Phone) => void; groupId?: string }) {
   const { backend, me, contacts, toast, groups } = useApp();

@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react";
-import { jod } from "../core/money";
-import type { Phone } from "../core/phone";
+import { jod } from "@daftarna/core/money";
+import type { Phone } from "@daftarna/core/phone";
 import { seedDemo } from "../data/demoBackend";
 import { useApp } from "./AppContext";
 import { Arrow, Contacts, Gear, Logo, People, Plus, Scale } from "./icons";
 import { AccountsTab, FriendsTab, NewDebtSheet } from "./Tabs";
 import { Sheet } from "./Sheet";
-import type { ManualAction } from "../core/ledger";
+import type { ManualAction } from "@daftarna/core/ledger";
 import { FriendSheet } from "./FriendSheet";
 import { AddFriendSheet } from "./AddFriendSheet";
 import { SplitFlow } from "./SplitFlow";

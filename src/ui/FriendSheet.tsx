@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { findDuplicateDebt } from "../core/activity";
+import { findDuplicateDebt } from "@daftarna/core/activity";
 import {
   isDebtItem, manualTxn, moveToPhone, paidStates, reversalOf, reversedIds, settlementFor, signedFor, type ManualAction, type Txn,
-} from "../core/ledger";
-import { waReminder, waStatement, waTxnMessage } from "../core/messages";
-import { jod, parseJod } from "../core/money";
-import { displayPhone, isLocalId, normalizePhone, smsLink, waLink, type Phone } from "../core/phone";
+} from "@daftarna/core/ledger";
+import { waReminder, waStatement, waTxnMessage } from "@daftarna/core/messages";
+import { jod, parseJod } from "@daftarna/core/money";
+import { displayPhone, isLocalId, normalizePhone, smsLink, waLink, type Phone } from "@daftarna/core/phone";
 import { getNotifyVia } from "./notifyPref";
 import { useApp } from "./AppContext";
 import { Sheet } from "./Sheet";
@@ -14,7 +14,7 @@ import { Bell, FileText, Handshake, Pencil, Plus, WhatsApp } from "./icons";
 import { IconTile } from "./IconTile";
 import { PayToggle } from "./PayToggle";
 import { MoreMenu } from "./MoreMenu";
-import { normalizeCliq } from "../core/cliq";
+import { normalizeCliq } from "@daftarna/core/cliq";
 import { balanceAfter } from "./model";
 import { dateLabel } from "./util";
 import { openStatement } from "./statement";

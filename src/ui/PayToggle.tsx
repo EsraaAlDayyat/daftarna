@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { paymentFor, type Txn } from "../core/ledger";
-import { waTxnMessage } from "../core/messages";
-import { isLocalId, smsLink, waLink, type Phone } from "../core/phone";
+import { paymentFor, type Txn } from "@daftarna/core/ledger";
+import { waTxnMessage } from "@daftarna/core/messages";
+import { isLocalId, smsLink, waLink, type Phone } from "@daftarna/core/phone";
 import { useApp } from "./AppContext";
 import { balanceAfter } from "./model";
 import { getNotifyVia } from "./notifyPref";
