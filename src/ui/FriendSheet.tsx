@@ -15,7 +15,7 @@ import { IconTile } from "./IconTile";
 import { PayToggle } from "./PayToggle";
 import { MoreMenu } from "./MoreMenu";
 import { normalizeCliq } from "@daftarna/core/cliq";
-import { balanceAfter } from "./model";
+import { balanceAfter } from "@daftarna/core/friends";
 import { dateLabel } from "./util";
 import { openStatement } from "./statement";
 import { useDialect, type Strings } from "./i18n";

@@ -5,7 +5,7 @@ import { displayPhone, isLocalId, type Phone } from "@daftarna/core/phone";
 import type { Backend, Contact, Group, Order, TxnComment } from "./data/backend";
 import { createBackend } from "./data";
 import { Ctx, type AppCtx } from "./ui/AppContext";
-import { buildFriends } from "./ui/model";
+import { buildFriends } from "@daftarna/core/friends";
 import { Login } from "./ui/Login";
 import { Home } from "./ui/Home";
 import { pendingJoin } from "./ui/invite";

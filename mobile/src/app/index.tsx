@@ -1,42 +1,21 @@
-// Phase 1 placeholder: proves the app reads words and money formatting from @daftarna/core.
-// The real screens come in phases 2–4 (docs/MOBILE-PLAN.md).
-import { STRINGS } from "@daftarna/core/i18n";
-import { jod } from "@daftarna/core/money";
-import { StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 
+import { Login } from "@/screens/Login";
+import { NameStep } from "@/screens/NameStep";
+import { Summary } from "@/screens/Summary";
+import { useSession } from "@/session/useSession";
 import { colors } from "@/theme";
 
-const t = STRINGS.jo;
-
-export default function Home() {
-  return (
-    <SafeAreaView style={styles.screen}>
-      <Text style={styles.title}>{t.appName}</Text>
-      <Text style={styles.tagline}>{t.tagline}</Text>
-      <View style={styles.row}>
-        <View style={styles.card}>
-          <Text style={styles.label}>{t.owedToMe}</Text>
-          <Text style={[styles.amount, { color: colors.owedToMe }]}>{jod(0)}</Text>
-        </View>
-        <View style={styles.card}>
-          <Text style={styles.label}>{t.iOwe}</Text>
-          <Text style={[styles.amount, { color: colors.iOwe }]}>{jod(0)}</Text>
-        </View>
-      </View>
-    </SafeAreaView>
-  );
+export default function Index() {
+  const { backend, user } = useSession();
+  if (user === undefined) {
+    return <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>;
+  }
+  if (!user) return <Login backend={backend} />;
+  if (!user.name) return <NameStep backend={backend} />;
+  return <Summary backend={backend} me={user.phone} name={user.name} />;
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, padding: 20, gap: 12, backgroundColor: colors.background },
-  title: { fontSize: 28, fontWeight: "700", color: colors.primary },
-  tagline: { fontSize: 16, color: colors.textSecondary },
-  row: { flexDirection: "row", gap: 12, marginTop: 8 },
-  card: {
-    flex: 1, padding: 16, gap: 6, borderRadius: 16, borderWidth: 1,
-    borderColor: colors.border, backgroundColor: colors.card,
-  },
-  label: { fontSize: 14, color: colors.textSecondary },
-  amount: { fontSize: 22, fontWeight: "700" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
 });

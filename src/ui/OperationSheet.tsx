@@ -11,7 +11,7 @@ import { smsLink, waLink, type Phone } from "@daftarna/core/phone";
 import { useApp } from "./AppContext";
 import { Avatar } from "./Avatar";
 import { WhatsApp } from "./icons";
-import { balanceAfter } from "./model";
+import { balanceAfter } from "@daftarna/core/friends";
 import { getNotifyVia } from "./notifyPref";
 import { Sheet } from "./Sheet";
 import { useT } from "./i18n";

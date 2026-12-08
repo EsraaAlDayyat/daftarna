@@ -3,7 +3,7 @@ import { paymentFor, type Txn } from "@daftarna/core/ledger";
 import { waTxnMessage } from "@daftarna/core/messages";
 import { isLocalId, smsLink, waLink, type Phone } from "@daftarna/core/phone";
 import { useApp } from "./AppContext";
-import { balanceAfter } from "./model";
+import { balanceAfter } from "@daftarna/core/friends";
 import { getNotifyVia } from "./notifyPref";
 import { useDialect } from "./i18n";
 
