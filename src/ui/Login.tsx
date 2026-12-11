@@ -57,7 +57,7 @@ export function Login({ backend, user, invited }: { backend: Backend; user: { ph
 
   const hero = (
     <div className="login-hero">
-      <span className="app-icon" aria-hidden="true"><Book /><span className="ver num"><Bolt />٢.٠</span></span>
+      <span className="app-icon" aria-hidden="true"><Book /><span className="ver num"><Bolt />2.0</span></span>
       <h1>{t.appName}</h1>
       <p className="saying">{t.saying}</p>
     </div>

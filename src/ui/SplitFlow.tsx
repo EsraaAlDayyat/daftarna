@@ -319,7 +319,7 @@ export function SplitFlow({ onClose, onDone, groupId, orderId }: {
             return (
               <div key={i.id} className={`assign${showMissing && !who.length ? " missing" : ""}`}>
                 <div className="assign-head">
-                  <b>{i.name}{i.qty > 1 ? ` ×${i.qty.toLocaleString("ar-JO")}` : ""}</b>
+                  <b>{i.name}{i.qty > 1 ? ` ×${i.qty}` : ""}</b>
                   <span className="num">{jod(i.price)}</span>
                 </div>
                 <div className="people">

@@ -91,16 +91,16 @@ describe("plural (العدد والمعدود)", () => {
   it("follows the Arabic rule", () => {
     expect(plural(1, debts)).toBe("دين واحد");
     expect(plural(2, debts)).toBe("دينان");
-    expect(plural(3, debts)).toBe("٣ ديون");
-    expect(plural(10, debts)).toBe("١٠ ديون");
-    expect(plural(11, debts)).toBe("١١ دينًا");
-    expect(plural(99, debts)).toBe("٩٩ دينًا");
-    expect(plural(103, debts)).toBe("١٠٣ ديون");
+    expect(plural(3, debts)).toBe("3 ديون");
+    expect(plural(10, debts)).toBe("10 ديون");
+    expect(plural(11, debts)).toBe("11 دينًا");
+    expect(plural(99, debts)).toBe("99 دينًا");
+    expect(plural(103, debts)).toBe("103 ديون");
   });
   it("uses the singular for 100 and 0 when given, else `many`", () => {
     expect(pluralKey(100)).toBe("other");
-    expect(plural(100, { ...debts, other: "{n} دين" })).toBe("١٠٠ دين");
-    expect(plural(100, debts)).toBe("١٠٠ دينًا");
+    expect(plural(100, { ...debts, other: "{n} دين" })).toBe("100 دين");
+    expect(plural(100, debts)).toBe("100 دينًا");
     expect(pluralKey(0)).toBe("other");
   });
 });

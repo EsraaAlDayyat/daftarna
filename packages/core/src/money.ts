@@ -27,17 +27,16 @@ export function parseJod(input: string | number): Fils | null {
   return neg ? -fils : fils;
 }
 
-const nf3 = new Intl.NumberFormat("ar-JO", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-const nf0 = new Intl.NumberFormat("ar-JO", { maximumFractionDigits: 0 });
-
-/** Arabic display: "١٢" for whole dinars, otherwise "٤٫٢٥٠". Always unsigned. */
+/**
+ * Display amount: Western digits and three fils decimals, always ("85.750", "12.000").
+ * Built from integers, not Intl, so the web and Hermes print exactly the same. Always unsigned.
+ */
 export function formatJod(fils: Fils): string {
   const a = Math.abs(Math.trunc(fils));
-  if (a % FILS_PER_JOD === 0) return nf0.format(a / FILS_PER_JOD);
-  return nf3.format(a / FILS_PER_JOD);
+  return `${Math.floor(a / FILS_PER_JOD)}.${String(a % FILS_PER_JOD).padStart(3, "0")}`;
 }
 
-/** "٤٫٢٥٠ د.أ" (amount with the JOD symbol) */
+/** "85.750 د.أ" (amount with the JOD symbol) */
 export const jod = (fils: Fils) => `${formatJod(fils)} د.أ`;
 
 /** Latin digits for messages (WhatsApp, push), which copy more reliably: "4.250" */
