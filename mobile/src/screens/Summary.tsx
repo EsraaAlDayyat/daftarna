@@ -5,7 +5,7 @@ import { buildFriends, friendTotals } from "@daftarna/core/friends";
 import type { Txn } from "@daftarna/core/ledger";
 import { STRINGS } from "@daftarna/core/i18n";
 import { jod } from "@daftarna/core/money";
-import { displayPhone, type Phone } from "@daftarna/core/phone";
+import { displayPhone, ltrIsolate, type Phone } from "@daftarna/core/phone";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -33,7 +33,7 @@ export function Summary({ backend, me, name }: { backend: NativeBackend; me: Pho
     <SafeAreaView style={s.screen}>
       <View style={s.head}>
         <Text style={s.title}>{t.appName}</Text>
-        <Text style={ui.muted}>{t.meNamed(name)} · <Text style={s.ltr}>{displayPhone(me)}</Text></Text>
+        <Text style={ui.muted}>{t.meNamed(name)} · {ltrIsolate(displayPhone(me))}</Text>
       </View>
 
       {!totals ? (
@@ -71,5 +71,4 @@ const s = StyleSheet.create({
   amount: { fontSize: 22, fontWeight: "700", textAlign: "left" },
   center: { textAlign: "center" },
   fill: { flex: 1 },
-  ltr: { writingDirection: "ltr" },
 });

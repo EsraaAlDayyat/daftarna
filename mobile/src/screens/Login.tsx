@@ -1,7 +1,7 @@
 // Phone sign-in: number → SMS code. Native Firebase verifies the phone itself (no reCAPTCHA on most devices).
 import type { PhoneSignIn } from "@daftarna/core/backend";
 import { STRINGS } from "@daftarna/core/i18n";
-import { displayPhone, normalizePhone, phoneInputValue } from "@daftarna/core/phone";
+import { displayPhone, ltrIsolate, normalizePhone, phoneInputValue } from "@daftarna/core/phone";
 import { sendCodeError } from "@daftarna/core/signInError";
 import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -76,7 +76,7 @@ export function Login({ backend }: { backend: NativeBackend }) {
             ) : (
               <>
                 <Text style={ui.muted}>
-                  {t.codeSent} <Text style={s.ltr}>{displayPhone(phone)}</Text>
+                  {t.codeSent} <Text style={s.ltr}>{ltrIsolate(displayPhone(phone))}</Text>
                 </Text>
                 <TextInput
                   style={[ui.input, s.code]}

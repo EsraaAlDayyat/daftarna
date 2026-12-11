@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseJod, formatJod, formatJodLatin } from "./money";
-import { normalizePhone, displayPhone, phoneInputValue, waLink } from "./phone";
+import { normalizePhone, displayPhone, ltrIsolate, phoneInputValue, waLink } from "./phone";
 import {
   balancesFor, makeTxn, manualTxn, reversalOf, reversedIds, settlementFor, totalsFor, type Txn,
 } from "./ledger";
@@ -43,6 +43,9 @@ describe("phone numbers", () => {
     expect(phoneInputValue("+962791234567")).toBe("79 123 4567");
     expect(normalizePhone(phoneInputValue("+962791234567"))).toBe("+962791234567");
     expect(phoneInputValue("+971501234567")).toBe("+971501234567");
+  });
+  it("keeps a phone number in order inside Arabic text", () => {
+    expect(ltrIsolate("078 007 6130")).toBe("\u2066078 007 6130\u2069");
   });
   it("display format and WhatsApp link", () => {
     expect(displayPhone("+962791234567")).toBe("079 123 4567");

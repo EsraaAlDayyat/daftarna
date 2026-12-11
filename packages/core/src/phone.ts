@@ -77,3 +77,10 @@ export function waLink(p: Phone, message: string): string {
 export function smsLink(p: Phone, message: string): string {
   return `sms:${p}?&body=${encodeURIComponent(message)}`;
 }
+
+/** Wrap left-to-right text (a phone number) in Unicode isolate marks so it
+ *  keeps its order inside Arabic text. React Native's nested `writingDirection`
+ *  does not isolate on Android: "078 007 6130" came out as "6130 007 078". */
+export function ltrIsolate(s: string): string {
+  return `⁦${s}⁩`;
+}
