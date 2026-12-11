@@ -48,6 +48,9 @@
         {
           "ios": {
             "useFrameworks": "static"
+          },
+          "android": {
+            "kotlinVersion": "2.4.0"
           }
         }
       ]
