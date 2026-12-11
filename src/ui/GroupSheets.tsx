@@ -9,7 +9,7 @@ import { Sheet } from "./Sheet";
 import { Cart, Plus, WhatsApp } from "./icons";
 import { IconTile } from "./IconTile";
 import { DeleteToggle } from "./DeleteToggle";
-import { groupBalance } from "./model";
+import { groupBalance } from "@daftarna/core/friends";
 import { clearInvite, inviteLink } from "./invite";
 import { dateLabel } from "./util";
 import { useT, type Strings } from "./i18n";

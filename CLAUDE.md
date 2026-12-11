@@ -38,6 +38,9 @@ npm run lint
 - `src/ui/`: شاشات React للويب.
 - `functions/`: Cloud Functions (الإشعارات، قراءة الفواتير بـ Claude API).
 - `mobile/`: تطبيق Expo SDK 58 (Expo Router). مشروع npm مستقل (ليس workspace لأن نسخة React تختلف عن الويب)، ويأخذ الحزمة المشتركة عبر `file:../packages/core`. داخله: `npm install` ثم `npx expo start`، و`npm run typecheck`.
+  - `mobile/src/data/nativeBackend.ts`: واجهة `Backend` نفسها بمكتبة `@react-native-firebase`، وتكتب المستندات نفسها التي يكتبها `src/data/firebaseBackend.ts`. أي تغيير في شكل البيانات يجب أن يحدث في الملفين معًا.
+  - عقد البيانات `Backend` في `packages/core/src/backend.ts`، وقائمة الأصدقاء والمجاميع في `packages/core/src/friends.ts`.
+  - لا يعمل في Expo Go: يحتاج نسخة تطوير (`eas build --profile development`). ملف `google-services.json` خارج git، ويُرفع إلى EAS كمتغيّر ملف باسم `GOOGLE_SERVICES_JSON`.
 
 ## المهارات الموصى بها
 

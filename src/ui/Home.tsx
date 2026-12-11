@@ -16,7 +16,7 @@ import { OrderSheet } from "./OrderSheet";
 import { OutingSheet } from "./OutingSheet";
 import { OperationSheet } from "./OperationSheet";
 import { EmptyState } from "./EmptyState";
-import { groupBalance } from "./model";
+import { groupBalance } from "@daftarna/core/friends";
 import { pendingJoin } from "./invite";
 import { useT } from "./i18n";
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { displayPhone, normalizePhone, type Phone } from "@daftarna/core/phone";
+import { displayPhone, normalizePhone, phoneInputValue, type Phone } from "@daftarna/core/phone";
+import { sendCodeError } from "@daftarna/core/signInError";
 import type { Backend, PhoneSignIn } from "../data/backend";
 import { DEMO_CODE } from "../data/demoBackend";
 import { useDialect } from "./i18n";
@@ -30,12 +31,7 @@ export function Login({ backend, user, invited }: { backend: Backend; user: { ph
       setPhone(p); setStep("code");
     } catch (e) {
       // Say what went wrong in plain words where we can, and keep the code for me to read
-      const code = String((e as { code?: string })?.code ?? (e as Error)?.message ?? "").replace(/^auth\//, "");
-      const why = code === "too-many-requests" || code === "quota-exceeded" ? t.codeTooMany
-        : code === "invalid-phone-number" ? t.badPhone
-        : code === "network-request-failed" ? t.codeNetwork
-        : t.codeFailed;
-      setErr(code ? `${why} (${code})` : why);
+      setErr(sendCodeError(t, e));
     } finally { setBusy(false); }
   }
 
@@ -108,7 +104,7 @@ export function Login({ backend, user, invited }: { backend: Backend; user: { ph
             <input className="code-input" autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} dir="ltr" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} aria-label={t.codeLabel} placeholder="••••••" />
             {err && <p className="err">{err}</p>}
             <button className="btn big block" disabled={busy || code.length < 6}>{busy ? t.wait : t.confirm}</button>
-            <button type="button" className="link-btn" onClick={() => { setStep("phone"); setCode(""); setErr(""); }}>{t.changeNumber}</button>
+            <button type="button" className="link-btn" onClick={() => { setStep("phone"); setPhone(phoneInputValue(phone)); setCode(""); setErr(""); }}>{t.changeNumber}</button>
           </form>
         )}
         <p className="secure"><Shield />{t.secureNote}</p>

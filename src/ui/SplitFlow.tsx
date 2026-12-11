@@ -10,7 +10,7 @@ import { useApp } from "./AppContext";
 import { Sheet } from "./Sheet";
 import { Avatar } from "./Avatar";
 import { Camera, ImageIc, Pen, WhatsApp } from "./icons";
-import { balanceAfter } from "./model";
+import { balanceAfter } from "@daftarna/core/friends";
 import { newId, shrinkImage } from "./util";
 import { matchOrders } from "@daftarna/core/match";
 import { useDialect } from "./i18n";

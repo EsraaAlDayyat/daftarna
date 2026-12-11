@@ -1,7 +1,7 @@
-import { balancesFor, groupOpenBalance, otherParty, signedFor, type Txn } from "@daftarna/core/ledger";
-import type { Fils } from "@daftarna/core/money";
-import { displayPhone, type Phone } from "@daftarna/core/phone";
-import type { Contact, Group } from "../data/backend";
+import { balancesFor, groupOpenBalance, otherParty, signedFor, type Txn } from "./ledger";
+import type { Fils } from "./money";
+import { displayPhone, type Phone } from "./phone";
+import type { Contact, Group } from "./backend";
 
 export interface Friend {
   phone: Phone;
@@ -70,4 +70,13 @@ export function avatarColors(key: string): { bg: string; fg: string } {
   for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const [bg, fg] = AV_COLORS[h % AV_COLORS.length];
   return { bg, fg };
+}
+
+/** The two home totals: what others owe me and what I owe, summed per person after netting. */
+export function friendTotals(friends: Friend[]): { owedToMe: Fils; iOwe: Fils } {
+  let owedToMe = 0, iOwe = 0;
+  for (const f of friends) {
+    if (f.balance > 0) owedToMe += f.balance; else iOwe -= f.balance;
+  }
+  return { owedToMe, iOwe };
 }
