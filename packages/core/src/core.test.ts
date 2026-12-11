@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseJod, formatJod, formatJodLatin } from "./money";
+import { parseJod, formatJod, formatJodLatin, jod } from "./money";
 import { normalizePhone, displayPhone, waLink } from "./phone";
 import {
   balancesFor, makeTxn, manualTxn, reversalOf, reversedIds, settlementFor, totalsFor, type Txn,
@@ -21,10 +21,23 @@ describe("money (fils)", () => {
     expect(parseJod("")).toBeNull();
     expect(parseJod("abc")).toBeNull();
   });
-  it("formats with three decimals, or whole dinars", () => {
-    expect(formatJod(12000)).toBe("١٢");
-    expect(formatJod(3500)).toBe("٣٫٥٠٠");
-    expect(formatJod(-4250)).toBe("٤٫٢٥٠");
+  it("formats with Western digits and three fils decimals, always (SPEC: 447.250 not 447.25)", () => {
+    expect(formatJod(0)).toBe("0.000");
+    expect(formatJod(12000)).toBe("12.000");
+    expect(formatJod(85750)).toBe("85.750");
+    expect(formatJod(3500)).toBe("3.500");
+    expect(formatJod(447250)).toBe("447.250");
+    expect(formatJod(5)).toBe("0.005");
+    expect(formatJod(1250000)).toBe("1250.000");
+    // Unsigned: the words («لك» / «عليك») carry the direction
+    expect(formatJod(-4250)).toBe("4.250");
+    expect(formatJod(-12000)).toBe("12.000");
+    expect(jod(85750)).toBe("85.750 د.أ");
+    expect(jod(0)).toBe("0.000 د.أ");
+    expect(jod(-300)).toBe("0.300 د.أ");
+    for (const f of [0, 1, 999, 1000, 85750, -4250, 123456789]) expect(jod(f)).not.toMatch(/[٠-٩۰-۹٫]/);
+    // What's shown reads back to the same fils
+    for (const f of [0, 5, 3500, 85750, 1250000]) expect(parseJod(formatJod(f))).toBe(f);
     expect(formatJodLatin(4250)).toBe("4.250");
     expect(formatJodLatin(10000)).toBe("10");
   });

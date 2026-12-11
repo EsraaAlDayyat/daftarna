@@ -61,7 +61,7 @@ export function OperationSheet({ groupId, onClose, onBill, onOuting, onDone, onD
   const shortName = (p: Phone) => (p === me ? t.me : friends.find((f) => f.phone === p)?.name ?? g?.names[p] ?? p);
   const total = parseJod(amount) ?? 0;
   // Entries are dated by the server when saved, so the date is always today
-  const today = new Date().toLocaleDateString("ar-JO", { day: "numeric", month: "long", year: "numeric" });
+  const today = new Date().toLocaleDateString("ar-JO", { day: "numeric", month: "long", year: "numeric", numberingSystem: "latn" });
   const contributors = members.filter((p) => !(kind === "gift" && recipient?.phone === p));
   // A name typed by hand that belongs to a member ("امل" for أمل) means that member,
   // so the gift's owner is never asked to pay for it

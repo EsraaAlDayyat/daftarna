@@ -3,7 +3,7 @@ import { jod } from "@daftarna/core/money";
 import { displayPhone, type Phone } from "@daftarna/core/phone";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
-const dfmt = new Intl.DateTimeFormat("ar-JO", { day: "numeric", month: "short", year: "numeric" });
+const dfmt = new Intl.DateTimeFormat("ar-JO", { day: "numeric", month: "short", year: "numeric", numberingSystem: "latn" });
 
 /**
  * A printable statement for one friend. Opens the phone's print screen, where
