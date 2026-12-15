@@ -9,8 +9,9 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { OrderName } from "@/screens/OrderName";
 import { SendRow } from "@/screens/SendRow";
-import { Avatar, Button, Field, Icon, more, Row, Screen, styles as ui } from "@/screens/ui";
+import { Avatar, Button, Icon, more, Row, Screen, styles as ui } from "@/screens/ui";
 import { useApp } from "@/session/AppData";
 import { colors, startAlign } from "@/theme";
 
@@ -127,7 +128,7 @@ export default function OutingPage() {
       foot={<Button icon="divide" label={closed ? t.outingClosed : defaultCame.length < 2 ? t.outingNeedsTwo : t.calcOuting}
         disabled={closed || defaultCame.length < 2} onPress={() => { setCame(null); setStep("calc"); }} />}>
       <Text style={more.note}>{t.outingHint}</Text>
-      <OutingName orderId={o.id} value={o.title} />
+      <OrderName orderId={o.id} value={o.title} label={t.outingName} hint={t.optional} placeholder={t.outingNamePh} />
       {people.map((p) => <PaidLine key={p} orderId={o.id} phone={p} name={nameOf(p)} value={o.lines[p] ?? ""} />)}
     </Screen>
   );
@@ -169,23 +170,6 @@ function PaidLine({ orderId, phone, name, value }: { orderId: string; phone: Pho
         <Text style={s.chipText}>{out ? t.coming : t.notComing}</Text>
       </Pressable>
     </Row>
-  );
-}
-
-/** The outing's name, editable by anyone in it. Saves when the field loses focus. */
-function OutingName({ orderId, value }: { orderId: string; value: string }) {
-  const { t, backend, toast } = useApp();
-  const [draft, setDraft] = useState<string | null>(null);
-  async function save() {
-    if (draft === null) return;
-    const v = draft.trim().slice(0, 60);
-    setDraft(null);
-    if (!v || v === value) return;
-    try { await backend.renameOrder(orderId, v); } catch { toast(t.tryAgain); }
-  }
-  return (
-    <Field label={t.outingName} value={draft ?? value} onChangeText={setDraft} onBlur={() => void save()}
-      placeholder={t.outingNamePh} maxLength={60} />
   );
 }
 

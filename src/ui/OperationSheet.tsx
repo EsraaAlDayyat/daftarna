@@ -133,7 +133,7 @@ export function OperationSheet({ groupId, onClose, onBill, onOuting, onDone, onD
     const r = operationShares(op);
     setBusy(true); setErr("");
     try {
-      const out = await backend.addTxns(operationTxns(op, me, myName).map((x) => ({ ...x, groupId: groupId })), {
+      const out = await backend.addTxns(operationTxns(op, me, myName, groupId), {
         restaurant: title.trim().slice(0, 60),
         payer,
         items: [{ id: "op", name: operationNote(op) || title.trim(), qty: 1, price: total }],

@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 
+import { OrderName } from "@/screens/OrderName";
 import { Avatar, Button, more, Row, Screen, styles as ui } from "@/screens/ui";
 import { useApp } from "@/session/AppData";
 import { colors, startAlign } from "@/theme";
@@ -24,6 +25,7 @@ export default function OrderPage() {
     <Screen title={o.title} onBack={() => router.back()}
       foot={<Button label={filled ? t.uploadBill : t.orderEmpty} icon="file-text" disabled={!filled || o.status === "done"}
         onPress={() => router.push({ pathname: "/split", params: { orderId: o.id } })} />}>
+      <OrderName orderId={o.id} value={o.title} label={t.orderName} hint={t.optional} placeholder={t.orderNamePh} />
       <Text style={more.note}>{t.orderHint}</Text>
       {people.map((p) => <OrderLine key={p} orderId={o.id} phone={p} name={nameOf(p)} value={o.lines[p] ?? ""} />)}
     </Screen>

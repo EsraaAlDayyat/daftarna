@@ -112,7 +112,9 @@ export const styles = StyleSheet.create({
   },
   err: { color: colors.iOwe, fontSize: 14, textAlign: startAlign },
   input: {
-    minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: colors.border,
+    // minWidth 0: in the browser an <input> is ~20 characters wide by default and won't shrink
+    // inside a row without it (the phone field ran past the card's edge)
+    minWidth: 0, minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: colors.border,
     paddingHorizontal: 14, fontSize: 18, color: colors.text, backgroundColor: colors.card,
   },
   label: { fontSize: 15, fontWeight: "600", color: colors.text, textAlign: startAlign },

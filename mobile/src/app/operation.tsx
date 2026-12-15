@@ -3,6 +3,7 @@
 // goes to the outing; a plain debt goes to the new-debt form.
 import { waTxnMessage } from "@daftarna/core/messages";
 import { balanceAfter } from "@daftarna/core/friends";
+import { dayStamp } from "@daftarna/core/i18n";
 import type { Txn } from "@daftarna/core/ledger";
 import { findMemberByName } from "@daftarna/core/match";
 import { filsToInput, jod, parseJod, type Fils } from "@daftarna/core/money";
@@ -92,7 +93,7 @@ export default function Operation() {
   function go(next: Step) { setErr(""); setStep(next); }
   async function startOuting() {
     try {
-      const day = new Date().toLocaleDateString("ar-JO", { weekday: "long" });
+      const day = dayStamp(new Date());
       const o = await backend.createOrder(g!, t.outingTitle(day), "outing");
       router.replace({ pathname: "/outing/[id]", params: { id: o.id } });
     } catch { setErr(t.tryAgain); }
@@ -123,7 +124,7 @@ export default function Operation() {
     const r = operationShares(op);
     setBusy(true); setErr("");
     try {
-      const out = await backend.addTxns(operationTxns(op, me, myName).map((x) => ({ ...x, groupId: g!.id })), {
+      const out = await backend.addTxns(operationTxns(op, me, myName, g!.id), {
         restaurant: title.trim().slice(0, 60), payer,
         items: [{ id: "op", name: operationNote(op) || title.trim(), qty: 1, price: total }],
         eaters: { op: op.participants },

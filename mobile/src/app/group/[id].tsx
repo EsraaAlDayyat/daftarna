@@ -2,6 +2,7 @@
 // latest activity, and the two ways in: add an operation or start a food order.
 import { groupActivity, orderStatus } from "@daftarna/core/activity";
 import { groupBalance } from "@daftarna/core/friends";
+import { dayStamp } from "@daftarna/core/i18n";
 import { webInviteLink } from "@daftarna/core/invite";
 import { jod, type Fils } from "@daftarna/core/money";
 import type { Phone } from "@daftarna/core/phone";
@@ -52,7 +53,7 @@ export default function GroupPage() {
     if (!g) return;
     setStarting(true);
     try {
-      const day = new Date().toLocaleDateString("ar-JO", { weekday: "long" });
+      const day = dayStamp(new Date());
       const o = await backend.createOrder(g, kind ? t.outingTitle(day) : t.orderTitle(day), kind);
       router.push({ pathname: kind ? "/outing/[id]" : "/order/[id]", params: { id: o.id } });
     } catch { toast(t.tryAgain); }

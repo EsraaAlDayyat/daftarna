@@ -3,6 +3,13 @@ import { plural } from "./plural";
 
 export type Dialect = "jo" | "eg";
 
+const WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+
+/** The day's name and date, digits in English: "الثلاثاء 15/12". Names a new order or outing. */
+export function dayStamp(d: Date): string {
+  return `${WEEKDAYS[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`;
+}
+
 const jo = {
   appName: "دفترنا",
   tagline: "لكَ وعليك بين الأصدقاء، وتقسيم الفواتير بسهولة.",
@@ -285,6 +292,8 @@ const jo = {
   orderSplit: "مقسّمة",
   newOrder: "طلب",
   orderTitle: (day: string) => `طلب ${day}`,
+  orderName: "اسم الطلب",
+  orderNamePh: "مثال: مطعم الريم",
   orderFilled: (n: number, of: number) => `${n.toLocaleString("ar-JO")} من ${of.toLocaleString("ar-JO")} كتبوا طلباتهم`,
   orderHint: "اكتب بجانب كل شخص ما طلبه، دون الأسعار. الأسعار تُؤخذ من الفاتورة.",
   orderPh: "مثال: شاورما وعصير ليمون",
@@ -411,7 +420,7 @@ const jo = {
   opShared: "مصروف مشترك",
   opTypeDesc: {
     bill: "فاتورة مطعم: صوّرها أو أدخل أصنافها",
-    gift: "هدية يشترك فيها عدة أشخاص لشخص آخر",
+    gift: "هدية يشترك فيها عدة أشخاص لشخص آخر. لا تظهر في المجموعة، ويراها المشتركون فقط",
     trip: "مزرعة، شاليه، رحلة… دفعها شخص واحد",
     shared: "أي مبلغ دفعه شخص ويتقاسمه آخرون",
     debt: "لي أو عليّ، بيني وبين شخص واحد",

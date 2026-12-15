@@ -16,3 +16,11 @@ describe("the app's counted words use plural()", () => {
     expect(t.settleConfirm("أمل", "٥ د.أ", true)).toContain("وصلك ٥ د.أ من أمل؟");
   });
 });
+
+describe("dayStamp", () => {
+  it("names an order by the day and date, digits in English", async () => {
+    const { dayStamp } = await import("./i18n");
+    expect(dayStamp(new Date(2026, 11, 15))).toBe("الثلاثاء 15/12");
+    expect(STRINGS.jo.orderTitle(dayStamp(new Date(2026, 0, 2)))).toBe("طلب الجمعة 2/1");
+  });
+});

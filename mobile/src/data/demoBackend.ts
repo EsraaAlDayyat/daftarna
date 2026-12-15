@@ -17,7 +17,8 @@ interface Store {
   orders?: Order[];
 }
 
-const KEY = "daftarna-mobile-demo-v1";
+// v2: the demo gift is no longer inside the group, so older saved demos start over
+const KEY = "daftarna-mobile-demo-v2";
 export const DEMO_CODE = "123456";
 const DAY = 86_400_000;
 
@@ -55,7 +56,7 @@ export function seed(store: Store, me: Phone, myName: string) {
   store.txns = [
     mk({ creditor: me, debtor: AHMAD, amount: 12500, kind: "lend", note: "عشاء الخميس", createdBy: me, createdByName: myName }, 30),
     mk({ creditor: AHMAD, debtor: me, amount: 4500, kind: "lend", note: "تكسي المطار", createdBy: AHMAD, createdByName: "أحمد" }, 5),
-    mk({ creditor: LINA, debtor: me, amount: 15000, kind: "split", note: "هدية عيد ميلاد ريم", createdBy: LINA, createdByName: "لينا", groupId: store.groups[0].id }, 7),
+    mk({ creditor: LINA, debtor: me, amount: 15000, kind: "split", note: "هدية عيد ميلاد ريم", createdBy: LINA, createdByName: "لينا" }, 7),
     mk({ creditor: me, debtor: OMAR, amount: 20000, kind: "paidFor", note: "تذاكر الحفلة", createdBy: me, createdByName: myName }, 45),
     mk({ creditor: me, debtor: LOCAL, amount: 2500, kind: "lend", note: "قهوة", createdBy: me, createdByName: myName }, 1),
   ];
