@@ -95,13 +95,19 @@ export function operationNote(op: Pick<OperationInput, "kind" | "title" | "recip
   return title.slice(0, 120);
 }
 
-/** Entries to write: each participant other than the payer owes the payer their share. */
-export function operationTxns(op: OperationInput, me: Phone, myName: string): NewTxn[] {
+/**
+ * Entries to write: each participant other than the payer owes the payer their share.
+ * Started from a group, they carry its id, except a gift: it stays between the people who chipped
+ * in, so it never shows in the group's activity or balance (the person getting it may be a member,
+ * and the same friends often share several groups).
+ */
+export function operationTxns(op: OperationInput, me: Phone, myName: string, groupId?: string): NewTxn[] {
   const { shares } = operationShares(op);
   const note = operationNote(op);
+  const inGroup = groupId && op.kind !== "gift" ? { groupId } : {};
   return Object.entries(shares)
     .filter(([p, v]) => p !== op.payer && v > 0)
-    .map(([p, v]) => ({ creditor: op.payer, debtor: p, amount: v, kind: "split" as const, note, createdBy: me, createdByName: myName }));
+    .map(([p, v]) => ({ creditor: op.payer, debtor: p, amount: v, kind: "split" as const, note, createdBy: me, createdByName: myName, ...inGroup }));
 }
 
 /** How my own balance changes. Positive: others will owe me more. */

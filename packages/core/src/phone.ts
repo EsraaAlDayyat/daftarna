@@ -34,6 +34,16 @@ export function normalizePhone(input: string): Phone | null {
   return /^[1-9]\d{7,14}$/.test(d) ? `+${d}` : null;
 }
 
+/**
+ * What goes back into the sign-in field, which already shows "+962" beside it: +962791234567 → "79 123 4567".
+ * Other countries keep their full number. Before this, "تغيير الرقم" refilled the field with "+962…" next to the
+ * "+962" label, so the code looked doubled.
+ */
+export function phoneInputValue(p: Phone): string {
+  const m = /^\+962(7\d)(\d{3})(\d{4})$/.exec(p);
+  return m ? `${m[1]} ${m[2]} ${m[3]}` : p;
+}
+
 /** Display format: +962791234567 → 079 123 4567 */
 /**
  * A friend added by name only, without a phone number. They live only in my
@@ -66,4 +76,11 @@ export function waLink(p: Phone, message: string): string {
 /** Opens a normal text message with the words filled in (Android and iPhone both read "?&body="). */
 export function smsLink(p: Phone, message: string): string {
   return `sms:${p}?&body=${encodeURIComponent(message)}`;
+}
+
+/** Wrap left-to-right text (a phone number) in Unicode isolate marks so it
+ *  keeps its order inside Arabic text. React Native's nested `writingDirection`
+ *  does not isolate on Android: "078 007 6130" came out as "6130 007 078". */
+export function ltrIsolate(s: string): string {
+  return `⁦${s}⁩`;
 }

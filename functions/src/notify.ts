@@ -1,6 +1,6 @@
 // Who gets notified about a transaction, and what the notification says.
-import { commentText, notificationText } from "../../src/core/messages";
-import { signedFor, type Txn } from "../../src/core/ledger";
+import { commentText, notificationText } from "../../packages/core/src/messages";
+import { signedFor, type Txn } from "../../packages/core/src/ledger";
 
 /** Every party to the transaction except its author. */
 export function recipientsOf(t: Txn): string[] {

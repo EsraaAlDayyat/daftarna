@@ -54,6 +54,12 @@ describe("operations", () => {
     expect(validateOperation({ ...gift, payer: L })).toEqual({ kind: "recipientPays" });
   });
 
+  it("a gift started in a group stays out of the group; other operations carry the group id", () => {
+    const gift = base({ kind: "gift", title: "عيد ميلاد", recipient: { phone: L, name: "لينا" }, participants: [ME, A], payer: A });
+    expect(operationTxns(gift, ME, "سارة", "g1").every((t) => t.groupId === undefined)).toBe(true);
+    expect(operationTxns(base({ payer: A }), ME, "سارة", "g1").every((t) => t.groupId === "g1")).toBe(true);
+  });
+
   it("needs a title, a positive total and at least one participant", () => {
     expect(validateOperation(base({ title: " " }))).toEqual({ kind: "noTitle" });
     expect(validateOperation(base({ total: 0 }))).toEqual({ kind: "badTotal" });

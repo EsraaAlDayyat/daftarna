@@ -6,7 +6,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { defineSecret, defineString } from "firebase-functions/params";
 import { logger } from "firebase-functions";
-import type { Txn } from "../../src/core/ledger";
+import type { Txn } from "../../packages/core/src/ledger";
 import { readReceiptWithClaude, ReceiptError } from "./receipt";
 import { commentPayload, pushPayload, recipientsOf } from "./notify";
 

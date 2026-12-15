@@ -1,7 +1,7 @@
-import { balancesFor, groupOpenBalance, otherParty, signedFor, type Txn } from "../core/ledger";
-import type { Fils } from "../core/money";
-import { displayPhone, type Phone } from "../core/phone";
-import type { Contact, Group } from "../data/backend";
+import { balancesFor, groupOpenBalance, otherParty, paidStates, signedFor, type Txn } from "./ledger";
+import type { Fils } from "./money";
+import { displayPhone, isLocalId, type Phone } from "./phone";
+import type { Contact, Group } from "./backend";
 
 export interface Friend {
   phone: Phone;
@@ -70,4 +70,41 @@ export function avatarColors(key: string): { bg: string; fg: string } {
   for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const [bg, fg] = AV_COLORS[h % AV_COLORS.length];
   return { bg, fg };
+}
+
+/** The two home totals: what others owe me and what I owe, summed per person after netting. */
+export function friendTotals(friends: Friend[]): { owedToMe: Fils; iOwe: Fils } {
+  let owedToMe = 0, iOwe = 0;
+  for (const f of friends) {
+    if (f.balance > 0) owedToMe += f.balance; else iOwe -= f.balance;
+  }
+  return { owedToMe, iOwe };
+}
+
+/** One debt with a friend that isn't paid yet. */
+export interface OpenDebt { friend: Friend; txn: Txn; left: Fils; mine: boolean }
+
+/** Debts with one friend not paid yet ("تم الدفع" or a settlement closes them), oldest first. */
+export function openDebts(f: Friend, me: Phone): OpenDebt[] {
+  const st = paidStates(f.txns);
+  const out: OpenDebt[] = [];
+  for (const t of f.txns) {
+    const p = st.get(t.id);
+    if (p && !p.done) out.push({ friend: f, txn: t, left: p.left, mine: signedFor(t, me) > 0 });
+  }
+  return out.sort((a, b) => a.txn.createdAt - b.txn.createdAt);
+}
+
+/**
+ * The oldest unpaid debt someone owes me, for the home's gentle reminder.
+ * Only friends with a number (a reminder needs somewhere to go) who still owe me overall.
+ */
+export function oldestOwedToMe(friends: Friend[], me: Phone): OpenDebt | null {
+  let best: OpenDebt | null = null;
+  for (const f of friends) {
+    if (f.balance <= 0 || isLocalId(f.phone)) continue;
+    const d = openDebts(f, me).find((x) => x.mine);
+    if (d && (!best || d.txn.createdAt < best.txn.createdAt)) best = d;
+  }
+  return best;
 }

@@ -1,5 +1,5 @@
 // Receipt reading with Claude. Kept free of Firebase so it can be unit-tested.
-import { receiptPrompt, RECEIPT_SCHEMA, type RawReceipt } from "../../src/core/receipt";
+import { receiptPrompt, RECEIPT_SCHEMA, type RawReceipt } from "../../packages/core/src/receipt";
 
 export const DEFAULT_MODEL = "claude-haiku-5-5";
 const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];

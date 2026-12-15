@@ -1,4 +1,4 @@
-import { avatarColors } from "./model";
+import { avatarColors } from "@daftarna/core/friends";
 
 /** Round initial with a soft colour that stays the same for each person. */
 export function Avatar({ name, id, size = 44 }: { name: string; id: string; size?: number }) {

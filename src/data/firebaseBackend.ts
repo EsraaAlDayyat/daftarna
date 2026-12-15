@@ -9,9 +9,9 @@ import {
 } from "firebase/firestore";
 import { getFunctions, httpsCallable } from "firebase/functions";
 import { getMessaging, getToken, isSupported } from "firebase/messaging";
-import { makeTxn, type NewTxn, type Txn } from "../core/ledger";
-import type { Phone } from "../core/phone";
-import type { RawReceipt } from "../core/receipt";
+import { makeTxn, type NewTxn, type Txn } from "@daftarna/core/ledger";
+import type { Phone } from "@daftarna/core/phone";
+import type { RawReceipt } from "@daftarna/core/receipt";
 import type { Backend, Contact, Group, NewBill, Order, PushState, TxnComment } from "./backend";
 import { blobToBase64, isIos, isStandalone } from "../ui/util";
 

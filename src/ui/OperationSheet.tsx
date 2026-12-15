@@ -1,17 +1,17 @@
 import { useMemo, useRef, useState } from "react";
-import type { Txn } from "../core/ledger";
-import { waTxnMessage } from "../core/messages";
-import { findMemberByName } from "../core/match";
-import { filsToInput, jod, parseJod, type Fils } from "../core/money";
+import type { Txn } from "@daftarna/core/ledger";
+import { waTxnMessage } from "@daftarna/core/messages";
+import { findMemberByName } from "@daftarna/core/match";
+import { filsToInput, jod, parseJod, type Fils } from "@daftarna/core/money";
 import {
   myImpact, operationNote, operationShares, operationTxns, validateOperation,
   type OperationInput, type OperationKind, type OperationProblem,
-} from "../core/operation";
-import { smsLink, waLink, type Phone } from "../core/phone";
+} from "@daftarna/core/operation";
+import { smsLink, waLink, type Phone } from "@daftarna/core/phone";
 import { useApp } from "./AppContext";
 import { Avatar } from "./Avatar";
 import { WhatsApp } from "./icons";
-import { balanceAfter } from "./model";
+import { balanceAfter } from "@daftarna/core/friends";
 import { getNotifyVia } from "./notifyPref";
 import { Sheet } from "./Sheet";
 import { useT } from "./i18n";
@@ -133,7 +133,7 @@ export function OperationSheet({ groupId, onClose, onBill, onOuting, onDone, onD
     const r = operationShares(op);
     setBusy(true); setErr("");
     try {
-      const out = await backend.addTxns(operationTxns(op, me, myName).map((x) => ({ ...x, groupId: groupId })), {
+      const out = await backend.addTxns(operationTxns(op, me, myName, groupId), {
         restaurant: title.trim().slice(0, 60),
         payer,
         items: [{ id: "op", name: operationNote(op) || title.trim(), qty: 1, price: total }],

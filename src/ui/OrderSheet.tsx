@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Phone } from "../core/phone";
+import type { Phone } from "@daftarna/core/phone";
 import { useApp } from "./AppContext";
 import { Avatar } from "./Avatar";
 import { Sheet } from "./Sheet";

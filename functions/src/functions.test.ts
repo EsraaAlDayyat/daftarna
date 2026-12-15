@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readReceiptWithClaude, ReceiptError, DEFAULT_MODEL } from "./receipt";
 import { pushPayload, recipientsOf } from "./notify";
-import { makeTxn } from "../../src/core/ledger";
+import { makeTxn } from "../../packages/core/src/ledger";
 
 const sample = {
   readable: true, restaurant: "الريم", currency: "JOD",

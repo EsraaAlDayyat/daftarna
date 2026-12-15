@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeTxn, manualTxn, paymentFor } from "../core/ledger";
+import { makeTxn, manualTxn, paymentFor } from "@daftarna/core/ledger";
 import { statementHtml } from "./statement";
 
 const ME = "+962791111111", A = "+962782222222";

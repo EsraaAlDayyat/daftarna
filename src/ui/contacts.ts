@@ -1,6 +1,6 @@
 // Picking friends from the phone's contacts (Contact Picker API).
 // Works in Chrome on Android. iPhone browsers don't offer it, so the button is hidden there.
-import { normalizePhone, type Phone } from "../core/phone";
+import { normalizePhone, type Phone } from "@daftarna/core/phone";
 
 interface PickedContact { name?: string[]; tel?: string[] }
 interface ContactsManager { select(props: string[], opts?: { multiple?: boolean }): Promise<PickedContact[]> }

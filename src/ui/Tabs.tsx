@@ -1,9 +1,9 @@
 // The "my friends" and "settle my accounts" tabs.
 import { useMemo, useState } from "react";
-import { paidStates, settlementFor, signedFor, type Txn } from "../core/ledger";
-import { waReminder } from "../core/messages";
-import { jod } from "../core/money";
-import { displayPhone, isLocalId, smsLink, waLink, type Phone } from "../core/phone";
+import { paidStates, settlementFor, signedFor, type Txn } from "@daftarna/core/ledger";
+import { waReminder } from "@daftarna/core/messages";
+import { jod } from "@daftarna/core/money";
+import { displayPhone, isLocalId, smsLink, waLink, type Phone } from "@daftarna/core/phone";
 import { useApp } from "./AppContext";
 import { Avatar } from "./Avatar";
 import { Sheet } from "./Sheet";
@@ -12,7 +12,7 @@ import { IconTile } from "./IconTile";
 import { EmptyState } from "./EmptyState";
 import { DeleteToggle } from "./DeleteToggle";
 import { PayToggle } from "./PayToggle";
-import type { Friend } from "./model";
+import { friendTotals, type Friend } from "@daftarna/core/friends";
 import { canPickContacts, pickContacts } from "./contacts";
 import { useDialect } from "./i18n";
 
@@ -156,8 +156,7 @@ export function AccountsTab({ friends, onFriend, onDebtWith, onAdd, part: openPa
   const [newDebt, setNewDebt] = useState(false);
   const theyOwe = friends.filter((f) => f.balance > 0).sort((a, b) => b.balance - a.balance);
   const iOwe = friends.filter((f) => f.balance < 0).sort((a, b) => a.balance - b.balance);
-  const sum = (l: Friend[]) => l.reduce((s, f) => s + Math.abs(f.balance), 0);
-  const inSum = sum(theyOwe), outSum = sum(iOwe);
+  const { owedToMe: inSum, iOwe: outSum } = friendTotals(friends);
 
   // How much of what each friend came to owe has been paid back (0..1)
   const progress = (f: Friend) => {
