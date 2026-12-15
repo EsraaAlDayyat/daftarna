@@ -36,7 +36,7 @@ export default function Home() {
         {backend.mode === "demo" && <Text style={s.demo}>{t.demoBanner}</Text>}
 
         {/* Net across everyone, then the two sides it comes from */}
-        <View style={s.hero} accessible accessibilityLabel={`${t.netTitle}: ${jod(Math.abs(net))}. ${t.owedToMe} ${jod(owedToMe)}. ${t.iOwe} ${jod(iOwe)}.`}>
+        <View style={s.hero} accessible accessibilityLabel={`${t.netTitle}: ${net > 0 ? t.netMore(jod(net)) : net < 0 ? t.netLess(jod(-net)) : t.netZero} ${t.owedToMe} ${jod(owedToMe)}. ${t.iOwe} ${jod(iOwe)}.`}>
           <Text style={s.heroLbl}>{t.netTitle}</Text>
           {!ready ? <ActivityIndicator color="#FFFFFF" /> : (
             <>
