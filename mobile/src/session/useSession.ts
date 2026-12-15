@@ -14,7 +14,7 @@ export function getBackend(): NativeBackend {
 
 /** `undefined` while Firebase restores the saved sign-in, then the user or null. */
 export function useSession() {
-  const backend = useMemo(getBackend, []);
+  const backend = useMemo(() => getBackend(), []);
   const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
   useEffect(() => backend.onAuth(setUser), [backend]);
   return { backend, user };

@@ -577,6 +577,23 @@ const jo = {
   stuckHint: "تأكد من اتصالك بالإنترنت وحاول مرة أخرى. إذا استمرت المشكلة، التقط صورة لهذه الشاشة وأرسلها.",
   retry: "إعادة المحاولة",
   openDemo: "أو افتح النسخة التجريبية",
+  // Expo app (phase 3)
+  tabHome: "الرئيسية",
+  friendsTitle: "الأصدقاء",
+  withWho: "مع مين؟",
+  someoneElse: "+ شخص آخر",
+  pickWhoFirst: "اختار الشخص أول",
+  inThisGroup: "في هذه المجموعة",
+  groupsSoon: "فتح المجموعات جاي بالتحديث الجاي.",
+  seeAll: "عرض الكل",
+  filterAll: "الكل",
+  filterTheyOwe: "لي عندهم",
+  filterIOwe: "عليّ لهم",
+  filterEven: "خالصين",
+  evenTag: "خالصين ✓",
+  sortedByOpen: "مرتّبين حسب أكبر مبلغ مفتوح",
+  remindWa: "ذكّر بلطف",
+  openApp: "تعذّر فتح التطبيق",
 };
 
 export type Strings = typeof jo;

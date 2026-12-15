@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+
 // Colours from the daftarna-brand skill. Font is the phone's system font (SPEC), so none is set here.
 export const colors = {
   primary: "#1D5C4B",
@@ -11,3 +13,9 @@ export const colors = {
   iOwe: "#B02A42",
   iOweBg: "#FBE7EA",
 } as const;
+
+/**
+ * Text alignment for the start of a line (the right side in Arabic). The phone swaps "left" to the
+ * right by itself because the app is right-to-left; the browser preview doesn't, so it asks for "right".
+ */
+export const startAlign = Platform.OS === "web" ? "right" : "left";

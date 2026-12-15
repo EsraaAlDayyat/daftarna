@@ -7,8 +7,9 @@ import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { DEMO_CODE } from "@/data/demoBackend";
 import type { NativeBackend } from "@/data/nativeBackend";
-import { colors } from "@/theme";
+import { colors, startAlign } from "@/theme";
 import { Button, Card, ErrorText, styles as ui } from "./ui";
 
 const t = STRINGS.jo;
@@ -70,6 +71,7 @@ export function Login({ backend }: { backend: NativeBackend }) {
                   />
                 </View>
                 <Text style={ui.muted}>{t.phoneExample}</Text>
+                {backend.mode === "demo" && <Text style={ui.muted}>{t.demoLogin(DEMO_CODE)}</Text>}
                 <ErrorText>{err}</ErrorText>
                 <Button label={busy ? t.wait : t.sendCode} onPress={sendCode} busy={busy} />
               </>
@@ -112,10 +114,10 @@ const s = StyleSheet.create({
   hero: { alignItems: "center", gap: 6 },
   title: { fontSize: 32, fontWeight: "700", color: colors.primary },
   saying: { fontSize: 16, color: colors.textSecondary, textAlign: "center" },
-  // Phone numbers read left to right even in the Arabic layout
-  phoneRow: { flexDirection: "row", direction: "ltr", alignItems: "center", gap: 8 },
+  // +962 then the number, left to right. The browser preview has no `direction` style: flip the row instead
+  phoneRow: { alignItems: "center", gap: 8, ...Platform.select({ web: { flexDirection: "row-reverse" as const }, default: { flexDirection: "row" as const, direction: "ltr" as const } }) },
   cc: { fontSize: 18, color: colors.text, fontWeight: "600" },
-  phoneInput: { flex: 1, writingDirection: "ltr", textAlign: "left" },
+  phoneInput: { flex: 1, writingDirection: "ltr", textAlign: startAlign },
   code: { textAlign: "center", letterSpacing: 8, writingDirection: "ltr" },
   ltr: { writingDirection: "ltr", color: colors.text, fontWeight: "700" },
 });
