@@ -64,6 +64,8 @@ export default function Home() {
           <QuickButton icon="arrow-up-right" tone="out" label={t.iOweThemTab} hint={t.iOweThemHint}
             onPress={() => router.push({ pathname: "/debt", params: { side: "out" } })} />
         </View>
+        {/* A gift or a shared cost with any friends, outside every group */}
+        {friends.length > 0 && <Button kind="outline" label={t.addOperation} icon="plus" onPress={() => router.push("/operation")} />}
 
         {late && (
           <View style={s.remind}>

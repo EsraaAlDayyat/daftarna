@@ -1,4 +1,4 @@
-// "Add an operation" in a group: a gift, a trip or a shared expense with one payer, split equally
+// "Add an operation", from a group or on its own (from home: any friends, outside every group): a gift, a trip or a shared expense with one payer, split equally
 // or by fixed amounts. A restaurant bill goes to the bill flow; a trip where several people paid
 // goes to the outing; a plain debt goes to the new-debt form.
 import { waTxnMessage } from "@daftarna/core/messages";
@@ -35,11 +35,13 @@ const KINDS: { id: Kind; icon: IconName }[] = [
 const newOpId = () => `op-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 export default function Operation() {
-  const { groupId } = useLocalSearchParams<{ groupId: string }>();
+  // kind=gift opens a gift straight away. A gift is personal: it is never tied to a group
+  const params = useLocalSearchParams<{ groupId?: string; kind?: string }>();
   const { t, groups, friends, me, myName, backend, toast, txns } = useApp();
-  const g = groups.find((x) => x.id === groupId);
-  const [step, setStep] = useState<Step>("type");
-  const [kind, setKind] = useState<OperationKind>("shared");
+  const g = params.groupId ? groups.find((x) => x.id === params.groupId) : undefined;
+  const startKind = params.kind === "gift" || params.kind === "trip" || params.kind === "shared" ? params.kind : null;
+  const [step, setStep] = useState<Step>(startKind ? "details" : "type");
+  const [kind, setKind] = useState<OperationKind>(startKind ?? "shared");
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
@@ -55,11 +57,11 @@ export default function Operation() {
   // One id per submission, so pressing save again after a network error can't record it twice
   const [opId] = useState(newOpId);
 
-  if (!g) return <Screen title={t.addOperation} close onBack={() => router.back()}><Text style={ui.muted}>{t.badLinkHint}</Text></Screen>;
+  if (params.groupId && !g) return <Screen title={t.addOperation} close onBack={() => router.back()}><Text style={ui.muted}>{t.badLinkHint}</Text></Screen>;
 
-  const members = [me, ...g.members.filter((p) => p !== me)];
-  const nameOf = (p: Phone) => (p === me ? t.meNamed(myName) : friends.find((f) => f.phone === p)?.name ?? g.names[p] ?? p);
-  const shortName = (p: Phone) => (p === me ? t.me : friends.find((f) => f.phone === p)?.name ?? g.names[p] ?? p);
+  const members = g ? [me, ...g.members.filter((p) => p !== me)] : [me, ...friends.map((f) => f.phone).filter((p) => p !== me)];
+  const nameOf = (p: Phone) => (p === me ? t.meNamed(myName) : friends.find((f) => f.phone === p)?.name ?? g?.names[p] ?? p);
+  const shortName = (p: Phone) => (p === me ? t.me : friends.find((f) => f.phone === p)?.name ?? g?.names[p] ?? p);
   const total = parseJod(amount) ?? 0;
   const contributors = members.filter((p) => !(kind === "gift" && recipient?.phone === p));
   // A typed name that belongs to a member ("امل" for أمل) means that member, so they never pay for their own gift
@@ -99,8 +101,10 @@ export default function Operation() {
     } catch { setErr(t.tryAgain); }
   }
   function pickKind(k: Kind) {
-    if (k === "bill") { router.replace({ pathname: "/split", params: { groupId: g!.id } }); return; }
+    if (k === "bill") { router.replace({ pathname: "/split", params: g ? { groupId: g.id } : {} }); return; }
     if (k === "debt") { router.replace({ pathname: "/debt", params: {} }); return; }
+    // From a group, a gift leaves it: who chips in is picked from all friends, and the group never sees it
+    if (k === "gift" && g) { router.replace({ pathname: "/operation", params: { kind: "gift" } }); return; }
     setKind(k);
     go("details");
   }
@@ -124,7 +128,7 @@ export default function Operation() {
     const r = operationShares(op);
     setBusy(true); setErr("");
     try {
-      const out = await backend.addTxns(operationTxns(op, me, myName, g!.id), {
+      const out = await backend.addTxns(operationTxns(op, me, myName, g?.id), {
         restaurant: title.trim().slice(0, 60), payer,
         items: [{ id: "op", name: operationNote(op) || title.trim(), qty: 1, price: total }],
         eaters: { op: op.participants },
@@ -143,7 +147,7 @@ export default function Operation() {
     ? ["details", "payer", "recipient", "people", "split", "review"]
     : ["details", "payer", "people", "split", "review"];
   const idx = STEPS.indexOf(step);
-  const back = () => (step === "done" ? router.back() : idx > 0 ? go(STEPS[idx - 1]) : step === "details" ? go("type") : router.back());
+  const back = () => (step === "done" ? router.back() : idx > 0 ? go(STEPS[idx - 1]) : step === "details" && !startKind ? go("type") : router.back());
   const kindLabel: Record<Kind, string> = { bill: t.opBill, gift: t.opGift, trip: t.opTrip, shared: t.opShared, debt: t.opDebt };
   const titles: Record<Step, string> = {
     type: t.addOperation, details: kindLabel[kind], payer: t.opWhoPaid, recipient: t.opForWhom,
@@ -170,7 +174,7 @@ export default function Operation() {
 
       {step === "type" && (
         <>
-          <Text style={more.note}>{t.opTypeHint(g.name)}</Text>
+          <Text style={more.note}>{g ? t.opTypeHint(g.name) : t.opTypeHintPersonal}</Text>
           {KINDS.map((k) => (
             <Row key={k.id} label={kindLabel[k.id]} onPress={() => pickKind(k.id)}>
               <View style={more.emojiBox}><Icon name={k.icon} color={colors.primary} /></View>
@@ -188,8 +192,8 @@ export default function Operation() {
           <Field label={t.opName} value={title} onChangeText={setTitle} placeholder={t.opNamePh[kind]} maxLength={60} autoFocus />
           <Field label={`${t.opTotal} (${t.jod})`} value={amount} onChangeText={setAmount} placeholder="0.000" keyboardType="decimal-pad" ltr />
           <Field label={t.opNote} value={note} onChangeText={setNote} placeholder={t.opNotePh} maxLength={80} />
-          <Text style={more.note}>{t.opInGroup(g.emoji, g.name)}</Text>
-          {kind === "trip" && <Button kind="link" label={t.opManyPaid} onPress={() => void startOuting()} />}
+          <Text style={more.note}>{g ? t.opInGroup(g.emoji, g.name) : t.opPersonal}</Text>
+          {kind === "trip" && g && <Button kind="link" label={t.opManyPaid} onPress={() => void startOuting()} />}
         </>
       )}
 
