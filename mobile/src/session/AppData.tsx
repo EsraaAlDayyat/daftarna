@@ -1,5 +1,5 @@
 // Live data for the signed-in user, shared by every screen (the mobile twin of the web's AppContext).
-import type { Contact, Group } from "@daftarna/core/backend";
+import type { Contact, Group, Order } from "@daftarna/core/backend";
 import { buildFriends, type Friend } from "@daftarna/core/friends";
 import { STRINGS, type Strings } from "@daftarna/core/i18n";
 import type { Txn } from "@daftarna/core/ledger";
@@ -19,6 +19,7 @@ export interface AppData {
   contacts: Contact[];
   txns: Txn[];
   groups: Group[];
+  orders: Order[];
   friends: Friend[];
   /** False until the first snapshot of debts arrives. */
   ready: boolean;
@@ -41,6 +42,7 @@ export function AppDataProvider({ backend, me, myName, myCliq, children }: {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [txns, setTxns] = useState<Txn[] | null>(null);
   const [groups, setGroups] = useState<Group[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [reg, setReg] = useState<Record<Phone, boolean>>({});
   const [toastText, setToastText] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -49,7 +51,8 @@ export function AppDataProvider({ backend, me, myName, myCliq, children }: {
     const a = backend.watchContacts(setContacts);
     const b = backend.watchTxns(setTxns);
     const c = backend.watchGroups(setGroups);
-    return () => { a(); b(); c(); };
+    const d = backend.watchOrders(setOrders);
+    return () => { a(); b(); c(); d(); };
   }, [backend, me]);
 
   const friends = useMemo(() => buildFriends(me, contacts, txns ?? [], groups), [me, contacts, txns, groups]);
@@ -75,11 +78,11 @@ export function AppDataProvider({ backend, me, myName, myCliq, children }: {
   }, []);
 
   const value = useMemo<AppData>(() => ({
-    t: STRINGS.jo, backend, me, myName, myCliq, contacts, txns: txns ?? [], groups, friends,
+    t: STRINGS.jo, backend, me, myName, myCliq, contacts, txns: txns ?? [], groups, orders, friends,
     ready: txns !== null,
     registered: (p) => (isLocalId(p) ? false : p in reg ? reg[p] : null),
     toast,
-  }), [backend, me, myName, myCliq, contacts, txns, groups, friends, reg, toast]);
+  }), [backend, me, myName, myCliq, contacts, txns, groups, orders, friends, reg, toast]);
 
   return (
     <Ctx.Provider value={value}>

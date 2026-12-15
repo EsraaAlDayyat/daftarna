@@ -14,6 +14,7 @@ interface Store {
   contacts: Record<Phone, Contact[]>;
   txns: Txn[];
   groups: Group[];
+  orders?: Order[];
 }
 
 const KEY = "daftarna-mobile-demo-v1";
@@ -31,7 +32,7 @@ function load(): Store {
     const s = JSON.parse(storage?.getItem(KEY) ?? "null");
     if (s?.users) return s;
   } catch { /* start fresh */ }
-  return { me: null, users: {}, contacts: {}, txns: [], groups: [] };
+  return { me: null, users: {}, contacts: {}, txns: [], groups: [], orders: [] };
 }
 
 /** A few friends, debts both ways (one recorded by the friend, one old enough for a reminder), and a group. */
@@ -58,6 +59,11 @@ export function seed(store: Store, me: Phone, myName: string) {
     mk({ creditor: me, debtor: OMAR, amount: 20000, kind: "paidFor", note: "تذاكر الحفلة", createdBy: me, createdByName: myName }, 45),
     mk({ creditor: me, debtor: LOCAL, amount: 2500, kind: "lend", note: "قهوة", createdBy: me, createdByName: myName }, 1),
   ];
+  // An open order in the group, half filled in
+  store.orders = [{
+    id: uid(), groupId: store.groups[0].id, title: "طلب الخميس", lines: { [AHMAD]: "شاورما وبيبسي", [LINA]: "فتوش" },
+    parties: [...store.groups[0].members], createdBy: AHMAD, createdAt: now - DAY, status: "open",
+  }];
 }
 
 export function createDemoBackend(): NativeBackend {
@@ -70,6 +76,14 @@ export function createDemoBackend(): NativeBackend {
   const sub = (fn: () => void) => { listeners.add(fn); fn(); return () => { listeners.delete(fn); }; };
   const me = () => { if (!store.me) throw new Error("not-signed-in"); return store.me; };
   const unsupported = async (): Promise<never> => { throw new Error("demo-unsupported"); };
+  const group = (id: string) => { const g = store.groups.find((x) => x.id === id); if (!g) throw new Error("not-found"); return g; };
+  const order = (id: string) => { const o = store.orders?.find((x) => x.id === id); if (!o) throw new Error("not-found"); return o; };
+  const addMember = (id: string, phone: Phone, name: string) => {
+    const g = group(id);
+    if (!g.members.includes(phone)) g.members = [...g.members, phone];
+    g.names = { ...g.names, [phone]: name };
+    save();
+  };
 
   return {
     mode: "demo",
@@ -106,22 +120,53 @@ export function createDemoBackend(): NativeBackend {
       save();
     },
 
-    watchGroups: (cb) => sub(() => cb(store.me ? store.groups.filter((g) => g.members.includes(store.me!)) : [])),
-    createGroup: unsupported, addGroupMember: unsupported, leaveGroup: unsupported, removeGroupMember: unsupported,
-    deleteGroup: unsupported, joinGroup: unsupported,
+    watchGroups: (cb) => sub(() => cb(store.me ? store.groups.filter((g) => g.members.includes(store.me!)).map((g) => ({ ...g })) : [])),
+    async createGroup(name, emoji) {
+      const p = me();
+      const g: Group = { id: uid(), name, emoji, members: [p], names: { [p]: store.users[p] ?? "" }, createdBy: p, createdAt: Date.now() };
+      store.groups.push(g);
+      save();
+      return g;
+    },
+    async addGroupMember(id, c) { addMember(id, c.phone, c.name); },
+    async removeGroupMember(id, phone) {
+      const g = group(id);
+      g.members = g.members.filter((x) => x !== phone);
+      save();
+    },
+    async leaveGroup(id) {
+      const g = group(id);
+      g.members = g.members.filter((x) => x !== me());
+      if (!g.members.length) store.groups = store.groups.filter((x) => x.id !== id);
+      save();
+    },
+    async deleteGroup(id) { store.groups = store.groups.filter((x) => x.id !== id); save(); },
+    async joinGroup(id) { addMember(id, me(), store.users[me()] ?? ""); },
     async getGroup(id) { return store.groups.find((g) => g.id === id) ?? null; },
 
     watchComments(cb: (c: TxnComment[]) => void) { cb([]); return () => {}; },
     addComment: unsupported,
-    watchOrders(cb: (o: Order[]) => void) { cb([]); return () => {}; },
-    createOrder: unsupported, setOrderLine: unsupported, closeOrder: unsupported, renameOrder: unsupported,
+    watchOrders: (cb) => sub(() => cb(store.me ? (store.orders ?? []).filter((o) => o.parties.includes(store.me!)).map((o) => ({ ...o })) : [])),
+    async createOrder(g, title, kind) {
+      const o: Order = { id: uid(), groupId: g.id, title, lines: {}, parties: [...g.members], createdBy: me(), createdAt: Date.now(), status: "open", ...(kind ? { kind } : {}) };
+      (store.orders ??= []).push(o);
+      save();
+      return o;
+    },
+    async setOrderLine(id, phone, text) { const o = order(id); o.lines = { ...o.lines, [phone]: text }; save(); },
+    async closeOrder(id) { order(id).status = "done"; save(); },
+    async renameOrder(id, title) { order(id).title = title.slice(0, 60); save(); },
 
     watchTxns: (cb) => sub(() => cb(store.me ? store.txns.filter((t) => t.parties.includes(store.me!)) : [])),
-    async addTxns(news: NewTxn[]) {
+    async addTxns(news: NewTxn[], _bill?: unknown, opId?: string) {
       const p = me();
-      const made = news.map((t) => {
-        if (t.createdBy !== p || (t.creditor !== p && t.debtor !== p)) throw new Error("permission-denied");
-        return makeTxn(t, uid());
+      const made = news.map((t, i) => {
+        // Outside a group, only debts I'm part of (as the security rules say)
+        if (t.createdBy !== p || (!t.groupId && t.creditor !== p && t.debtor !== p)) throw new Error("permission-denied");
+        // Same ids as the real backend, so the group page can tell which order a debt came from
+        const id = opId ? `${opId}-${i}` : uid();
+        if (store.txns.some((x) => x.id === id)) throw new Error("already-exists");
+        return makeTxn(t, id);
       });
       store.txns.push(...made);
       save();

@@ -584,7 +584,6 @@ const jo = {
   someoneElse: "+ شخص آخر",
   pickWhoFirst: "اختار الشخص أول",
   inThisGroup: "في هذه المجموعة",
-  groupsSoon: "فتح المجموعات جاي بالتحديث الجاي.",
   seeAll: "عرض الكل",
   filterAll: "الكل",
   filterTheyOwe: "لي عندهم",
@@ -594,6 +593,14 @@ const jo = {
   sortedByOpen: "مرتّبين حسب أكبر مبلغ مفتوح",
   remindWa: "ذكّر بلطف",
   openApp: "تعذّر فتح التطبيق",
+  // Expo app (phase 4)
+  groupsTab: "المجموعات",
+  photoSoon: "تصوير الفاتورة يصل مع تحديث التطبيق القادم. اكتب الأصناف الآن بيدك.",
+  removeMemberQ: (n: string) => `إزالة ${n} من المجموعة؟`,
+  yesRemove: "نعم، أزِل",
+  removeOrderQ: (n: string) => `حذف «${n}»؟`,
+  pickFriends: "من أصدقائك",
+  inviteVia: "شارك الرابط، ومن يفتحه ينضم إلى المجموعة.",
 };
 
 export type Strings = typeof jo;

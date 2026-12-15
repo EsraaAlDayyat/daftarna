@@ -32,6 +32,12 @@ export default function RootLayout() {
           <Stack.Screen name="debt" options={{ presentation: "modal" }} />
           <Stack.Screen name="add-friend" options={{ presentation: "modal" }} />
           <Stack.Screen name="settings" options={{ presentation: "modal" }} />
+          <Stack.Screen name="group/[id]" />
+          <Stack.Screen name="new-group" options={{ presentation: "modal" }} />
+          <Stack.Screen name="operation" options={{ presentation: "modal" }} />
+          <Stack.Screen name="split" options={{ presentation: "modal" }} />
+          <Stack.Screen name="order/[id]" />
+          <Stack.Screen name="outing/[id]" />
         </Stack>
       </AppDataProvider>
     );

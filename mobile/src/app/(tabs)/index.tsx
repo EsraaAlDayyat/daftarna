@@ -92,8 +92,7 @@ export default function Home() {
             {groups.map((g) => {
               const b = groupBalance(g, friends, me);
               return (
-                // Opening a group comes in phase 4; until then the row says so
-                <Pressable key={g.id} accessibilityRole="button" onPress={() => toast(t.groupsSoon)} style={s.row}>
+                <Pressable key={g.id} accessibilityRole="button" onPress={() => router.push({ pathname: "/group/[id]", params: { id: g.id } })} style={s.row}>
                   <View style={s.gIcon}><Text style={s.gEmoji}>{g.emoji}</Text></View>
                   <View style={s.grow}>
                     <Text style={ui.name} numberOfLines={1}>{g.name}</Text>

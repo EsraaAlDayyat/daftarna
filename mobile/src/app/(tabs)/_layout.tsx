@@ -16,6 +16,7 @@ export default function TabsLayout() {
       sceneStyle: { backgroundColor: colors.background },
     }}>
       <Tabs.Screen name="index" options={{ title: t.tabHome, tabBarIcon: ({ color }) => <Icon name="home" color={String(color)} /> }} />
+      <Tabs.Screen name="groups" options={{ title: t.groupsTab, tabBarIcon: ({ color }) => <Icon name="grid" color={String(color)} /> }} />
       <Tabs.Screen name="friends" options={{ title: t.friendsTitle, tabBarIcon: ({ color }) => <Icon name="users" color={String(color)} /> }} />
     </Tabs>
   );
