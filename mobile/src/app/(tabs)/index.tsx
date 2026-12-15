@@ -1,5 +1,6 @@
 // Home (docs/screens/Main.png): net balance, the two one-tap debt buttons, a gentle reminder, my groups.
-import { friendTotals, groupBalance, oldestOwedToMe } from "@daftarna/core/friends";
+import { groupActivity } from "@daftarna/core/activity";
+import { friendTotals, oldestOwedToMe } from "@daftarna/core/friends";
 import { waReminder } from "@daftarna/core/messages";
 import { jod } from "@daftarna/core/money";
 import { waLink } from "@daftarna/core/phone";
@@ -8,12 +9,15 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, Vi
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ago } from "@/screens/format";
-import { Avatar, Button, Card, Icon, IconButton, styles as ui, type IconName } from "@/screens/ui";
+import { Avatar, Button, Card, IconButton, more, Row, styles as ui } from "@/screens/ui";
 import { useApp } from "@/session/AppData";
 import { colors, startAlign } from "@/theme";
 
 export default function Home() {
-  const { t, me, myName, myCliq, friends, groups, ready, toast, backend } = useApp();
+  const { t, me, myName, myCliq, friends, groups, ready, toast, backend, txns } = useApp();
+  // Everything lately, inside groups or not: operations added from home have no group page to show them
+  const activity = groupActivity(txns, undefined, me);
+  const mineText = (v: number) => (v > 0 ? `${t.owedShort} ${jod(v)}` : v < 0 ? `${t.oweShort} ${jod(-v)}` : t.notForMe);
   const { owedToMe, iOwe } = friendTotals(friends);
   const net = owedToMe - iOwe;
   const late = oldestOwedToMe(friends, me);
@@ -57,15 +61,8 @@ export default function Home() {
           <Text style={s.heroNote}>{t.netNote}</Text>
         </View>
 
-        {/* One tap to a new debt, already on the right side */}
-        <View style={s.quickRow}>
-          <QuickButton icon="arrow-down-left" tone="in" label={t.theyOweMeTab} hint={t.theyOweMeHint}
-            onPress={() => router.push({ pathname: "/debt", params: { side: "in" } })} />
-          <QuickButton icon="arrow-up-right" tone="out" label={t.iOweThemTab} hint={t.iOweThemHint}
-            onPress={() => router.push({ pathname: "/debt", params: { side: "out" } })} />
-        </View>
-        {/* A gift or a shared cost with any friends, outside every group */}
-        {friends.length > 0 && <Button kind="outline" label={t.addOperation} icon="plus" onPress={() => router.push("/operation")} />}
+        {/* One way in for everything: a debt, a gift, a shared cost or a bill, with any friends */}
+        {friends.length > 0 && <Button label={t.addOperation} icon="plus" onPress={() => router.push("/operation")} />}
 
         {late && (
           <View style={s.remind}>
@@ -88,48 +85,29 @@ export default function Home() {
           </Card>
         )}
 
-        {groups.length > 0 && (
+        {activity.length > 0 && (
           <View style={s.section}>
-            <Text style={ui.h2}>{t.tabGroups}</Text>
-            {groups.map((g) => {
-              const b = groupBalance(g, friends, me);
+            <Text style={ui.h2}>{t.activityTitle}</Text>
+            {activity.map((a) => {
+              const g = a.groupId ? groups.find((x) => x.id === a.groupId) : undefined;
               return (
-                <Pressable key={g.id} accessibilityRole="button" onPress={() => router.push({ pathname: "/group/[id]", params: { id: g.id } })} style={s.row}>
-                  <View style={s.gIcon}><Text style={s.gEmoji}>{g.emoji}</Text></View>
-                  <View style={s.grow}>
-                    <Text style={ui.name} numberOfLines={1}>{g.name}</Text>
-                    <Text style={ui.muted}>{t.people(g.members.length)}</Text>
+                <Row key={a.key} style={a.struck && { opacity: 0.55 }}>
+                  <View style={more.grow}>
+                    <Text style={[ui.name, a.struck && { textDecorationLine: "line-through" }]} numberOfLines={2}>
+                      {a.type === "payment" ? `${t.chipPayment}: ${a.note.replace(/^سداد: /, "") || t.debtWord}` : a.note || t.debtWord}
+                    </Text>
+                    <Text style={ui.muted} numberOfLines={1}>
+                      {`${ago(a.at, t)} · ${a.byMe ? t.activityByMe : t.activityBy(a.byName)}${g ? ` · ${g.emoji} ${g.name}` : ""}${a.struck ? ` · ${t.struckTag}` : ""}`}
+                    </Text>
                   </View>
-                  <View style={s.end}>
-                    <Text style={ui.muted}>{t.inThisGroup}</Text>
-                    {b === 0 ? <Text style={s.even}>{t.groupEven}</Text> : (
-                      <Text style={[s.bal, { color: b > 0 ? colors.owedToMe : colors.iOwe }]}>
-                        {`${b > 0 ? t.owedShort : t.oweShort} ${jod(Math.abs(b))}`}
-                      </Text>
-                    )}
-                  </View>
-                </Pressable>
+                  <Text style={a.mine > 0 ? more.pos : a.mine < 0 ? more.neg : more.zero}>{mineText(a.mine)}</Text>
+                </Row>
               );
             })}
           </View>
         )}
       </ScrollView>
     </SafeAreaView>
-  );
-}
-
-function QuickButton({ icon, tone, label, hint, onPress }: { icon: IconName; tone: "in" | "out"; label: string; hint: string; onPress: () => void }) {
-  const fg = tone === "in" ? colors.owedToMe : colors.iOwe;
-  const bg = tone === "in" ? colors.owedToMeBg : colors.iOweBg;
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label}، ${hint}`} onPress={onPress}
-      style={({ pressed }) => [s.quick, pressed && { opacity: 0.85 }]}>
-      <View style={[s.quickIc, { backgroundColor: bg }]}><Icon name={icon} color={fg} /></View>
-      <View style={s.grow}>
-        <Text style={ui.name}>{label}</Text>
-        <Text style={ui.muted}>{hint}</Text>
-      </View>
-    </Pressable>
   );
 }
 
