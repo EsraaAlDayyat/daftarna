@@ -16,6 +16,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
+import { canPickContact, pickContactName } from "@/screens/contactPicker";
 import { SendRow } from "@/screens/SendRow";
 import { Avatar, Button, Chip, ErrorText, Field, Icon, more, Row, Screen, styles as ui, type IconName } from "@/screens/ui";
 import { useApp } from "@/session/AppData";
@@ -215,6 +216,11 @@ export default function Operation() {
           </View>
           <Field label={t.opRecipientOther} value={otherName} maxLength={40} placeholder={t.opRecipientOtherPh}
             onChangeText={(v) => { setOtherName(v); if (v.trim()) setRecipient(null); }} />
+          {canPickContact() && (
+            <Button kind="link" label={t.opFromContacts} onPress={() => {
+              pickContactName().then((n) => { if (n) { setOtherName(n.slice(0, 40)); setRecipient(null); setErr(""); } }, () => {});
+            }} />
+          )}
           {typedMember && (
             <Button kind="link" label={t.opRecipientIsMember(shortName(typedMember))}
               onPress={() => { setRecipient({ phone: typedMember, name: shortName(typedMember) }); setOtherName(""); }} />

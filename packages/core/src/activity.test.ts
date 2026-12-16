@@ -104,3 +104,14 @@ describe("plural (العدد والمعدود)", () => {
     expect(pluralKey(0)).toBe("other");
   });
 });
+
+describe("home history", () => {
+  it("with no group id, lists operations outside groups too", () => {
+    const inGroup = at({ creditor: ME, debtor: AMAL, amount: 3000, kind: "split", note: "عشاء", createdBy: ME, createdByName: "إسراء", groupId: "g1" });
+    const personal = at({ creditor: ME, debtor: ZAID, amount: 7000, kind: "split", note: "البحر الميت", createdBy: ME, createdByName: "إسراء" });
+    expect(groupActivity([inGroup, personal], "g1", ME).map((a) => a.note)).toEqual(["عشاء"]);
+    const all = groupActivity([inGroup, personal], undefined, ME);
+    expect(all.map((a) => a.note)).toEqual(["البحر الميت", "عشاء"]);
+    expect(all[1].groupId).toBe("g1");
+  });
+});

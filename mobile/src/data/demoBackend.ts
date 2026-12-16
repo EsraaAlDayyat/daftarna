@@ -159,11 +159,13 @@ export function createDemoBackend(): NativeBackend {
     async renameOrder(id, title) { order(id).title = title.slice(0, 60); save(); },
 
     watchTxns: (cb) => sub(() => cb(store.me ? store.txns.filter((t) => t.parties.includes(store.me!)) : [])),
-    async addTxns(news: NewTxn[], _bill?: unknown, opId?: string) {
+    async addTxns(news: NewTxn[], bill?: { payer: Phone; shares: Record<Phone, number> }, opId?: string) {
       const p = me();
       const made = news.map((t, i) => {
-        // Outside a group, only debts I'm part of (as the security rules say)
-        if (t.createdBy !== p || (!t.groupId && t.creditor !== p && t.debtor !== p)) throw new Error("permission-denied");
+        // As the security rules say: a debt I'm part of, or a share of a bill saved with it
+        // (someone else paid a gift: their entries with the others are written by me, from the bill)
+        const billShare = t.kind === "split" && !!bill && t.creditor === bill.payer && bill.shares[t.debtor] === t.amount;
+        if (t.createdBy !== p || (!t.groupId && t.creditor !== p && t.debtor !== p && !billShare)) throw new Error("permission-denied");
         // Same ids as the real backend, so the group page can tell which order a debt came from
         const id = opId ? `${opId}-${i}` : uid();
         if (store.txns.some((x) => x.id === id)) throw new Error("already-exists");

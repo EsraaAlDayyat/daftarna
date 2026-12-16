@@ -17,17 +17,20 @@ export interface ActivityItem {
   byName: string;
   /** Cancelled with "شطب الدين". */
   struck: boolean;
+  /** The group it was recorded in, if any. */
+  groupId?: string;
 }
 
 /**
  * The latest operations recorded inside one group, newest first. Entries saved
  * together (one bill, one outing, one gift) show as one line.
+ * With no group id: everything I'm part of, inside groups or not (the home screen's history).
  */
-export function groupActivity(txns: Txn[], groupId: string, me: Phone, limit = 5): ActivityItem[] {
+export function groupActivity(txns: Txn[], groupId: string | undefined, me: Phone, limit = 5): ActivityItem[] {
   const voided = reversedIds(txns);
   const byKey = new Map<string, ActivityItem>();
   for (const t of txns) {
-    if (t.groupId !== groupId || t.kind === "reversal") continue;
+    if ((groupId !== undefined && t.groupId !== groupId) || t.kind === "reversal") continue;
     // One save = one batch: same bill, or same author, time and note
     const key = t.billId ?? `${t.createdBy}|${t.createdAt}|${t.note}`;
     const cur = byKey.get(key);
@@ -46,6 +49,7 @@ export function groupActivity(txns: Txn[], groupId: string, me: Phone, limit = 5
       byMe: t.createdBy === me,
       byName: t.createdByName,
       struck: voided.has(t.id),
+      ...(t.groupId ? { groupId: t.groupId } : {}),
     });
   }
   return [...byKey.values()].sort((a, b) => b.at - a.at).slice(0, limit);
