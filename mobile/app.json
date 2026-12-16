@@ -53,6 +53,12 @@
             "kotlinVersion": "2.4.0"
           }
         }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "دفترنا يقرأ اسم الشخص الذي تختاره من جهات الاتصال فقط، ليكتبه في العملية."
+        }
       ]
     ],
     "experiments": {
