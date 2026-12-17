@@ -5,6 +5,7 @@ import type { Phone } from "./phone";
 import type { RawReceipt } from "./receipt";
 import type { BillExtras, BillItem } from "./split";
 import type { Fils } from "./money";
+import type { Budget, Category, Move, NewCategory, NewMove, NewSalary, NewSpend, Salary, Spend } from "./budget";
 
 export type Unsub = () => void;
 
@@ -139,4 +140,50 @@ export interface Backend<SignInHost = void, ReceiptImage = unknown> {
 
   pushState(): Promise<PushState>;
   enablePush(): Promise<PushState>;
+}
+
+/** Everything inside one budget, live. Spends from the start of last month on. */
+export interface BudgetData {
+  salaries: Salary[];
+  categories: Category[];
+  spends: Spend[];
+  moves: Move[];
+}
+
+/**
+ * The monthly budget (docs/SPEC.md). Mobile only for now, so it sits beside `Backend` rather
+ * than in it. Layout: budgets/{id} with salaries, categories, spends and moves under it.
+ */
+export interface BudgetBackend {
+  watchBudgets(cb: (b: Budget[]) => void): Unsub;
+  watchBudget(budgetId: string, cb: (d: BudgetData) => void): Unsub;
+  createBudget(name: string): Promise<Budget>;
+  /** Owner only. */
+  addBudgetMember(budgetId: string, c: Contact): Promise<void>;
+  /** Owner only. Their salaries and spends stay. */
+  removeBudgetMember(budgetId: string, phone: Phone): Promise<void>;
+  /** A member leaves; the budget stays for the others. */
+  leaveBudget(budgetId: string): Promise<void>;
+
+  addSalary(budgetId: string, s: NewSalary): Promise<Salary>;
+  /** Its owner only. */
+  updateSalary(budgetId: string, id: string, patch: Partial<NewSalary>): Promise<void>;
+  /** Its owner only. Takes its categories with it; spends already recorded stay. */
+  deleteSalary(budgetId: string, id: string): Promise<void>;
+
+  /** The salary's owner only. */
+  addCategory(budgetId: string, c: NewCategory): Promise<Category>;
+  updateCategory(budgetId: string, id: string, patch: Partial<Omit<NewCategory, "salaryId">>): Promise<void>;
+  deleteCategory(budgetId: string, id: string): Promise<void>;
+
+  /**
+   * Any member. With `debt`, part of it becomes a debt on a friend, written in the same batch
+   * (the debt's id is saved on the spend so paying it back gives the money back to the category).
+   */
+  addSpend(budgetId: string, s: NewSpend, debt?: NewTxn): Promise<Spend>;
+  /** Whoever recorded it only. */
+  deleteSpend(budgetId: string, id: string): Promise<void>;
+
+  /** The salary's owner only: covers an overspent category for one month. */
+  addMove(budgetId: string, m: NewMove): Promise<void>;
 }

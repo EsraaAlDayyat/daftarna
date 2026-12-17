@@ -330,3 +330,113 @@ describe("profile and phone directory", () => {
     await assertFails(setDoc(doc(as("s", S), "users/s"), { phone: S, name: "سارة", iban: "JO00" }));
   });
 });
+
+describe("monthly budget", () => {
+  const B = "budgets/b1";
+  const budget = () => ({ name: "ميزانية البيت", members: [S], names: { [S]: "سارة" }, owner: S, createdAt: serverTimestamp() });
+  const salary = (owner: string, o: Record<string, unknown> = {}) =>
+    ({ name: "راتب", owner, amount: 500000, payDay: 25, rollToSavings: false, createdAt: serverTimestamp(), ...o });
+  const category = (salaryId: string, o: Record<string, unknown> = {}) =>
+    ({ salaryId, name: "قهوة", amount: 30000, kind: "variable", order: 0, ...o });
+  const spend = (by: string, o: Record<string, unknown> = {}) =>
+    ({ categoryId: "c1", amount: 2500, note: "", by, byName: "x", at: Date.now(), createdAt: serverTimestamp(), ...o });
+
+  /** Sara's budget shared with Ahmad: Sara's salary s1 with category c1, Ahmad's salary s2 with c2. */
+  async function household() {
+    await setDoc(doc(as("s", S), B), budget());
+    await updateDoc(doc(as("s", S), B), { members: [S, A], names: { [S]: "سارة", [A]: "أحمد" } });
+    await setDoc(doc(as("s", S), `${B}/salaries/s1`), salary(S));
+    await setDoc(doc(as("a", A), `${B}/salaries/s2`), salary(A));
+    await setDoc(doc(as("s", S), `${B}/categories/c1`), category("s1"));
+    await setDoc(doc(as("a", A), `${B}/categories/c2`), category("s2"));
+  }
+
+  it("only members read it, and I can only create my own", async () => {
+    await assertFails(setDoc(doc(as("s", S), B), { ...budget(), owner: A }));
+    await household();
+    await assertSucceeds(getDoc(doc(as("a", A), B)));
+    await assertSucceeds(getDocs(query(collection(as("a", A), "budgets"), where("members", "array-contains", A))));
+    await assertSucceeds(getDocs(collection(as("a", A), `${B}/categories`)));
+    await assertFails(getDoc(doc(as("l", L), B)));
+    await assertFails(getDocs(collection(as("l", L), `${B}/spends`)));
+  });
+
+  it("the owner adds people; a member can only take themselves out", async () => {
+    await household();
+    await assertFails(updateDoc(doc(as("a", A), B), { members: [S, A, L], names: { [S]: "سارة", [A]: "أحمد", [L]: "لينا" } }));
+    await assertFails(updateDoc(doc(as("a", A), B), { members: [A], names: { [A]: "أحمد" } }));
+    await assertSucceeds(updateDoc(doc(as("a", A), B), { members: [S], names: { [S]: "سارة" } }));
+    await assertFails(getDoc(doc(as("a", A), B)));
+  });
+
+  it("only a salary's owner changes it and its categories", async () => {
+    await household();
+    await assertFails(updateDoc(doc(as("a", A), `${B}/salaries/s1`), { amount: 1 }));
+    await assertSucceeds(updateDoc(doc(as("s", S), `${B}/salaries/s1`), { amount: 650000, rollToSavings: true }));
+    await assertFails(setDoc(doc(as("a", A), `${B}/categories/c3`), category("s1")));
+    await assertFails(updateDoc(doc(as("a", A), `${B}/categories/c1`), { amount: 1 }));
+    await assertFails(deleteDoc(doc(as("a", A), `${B}/categories/c1`)));
+    await assertSucceeds(updateDoc(doc(as("s", S), `${B}/categories/c1`), { amount: 40000, order: 2 }));
+    // A category can't be moved to someone else's salary
+    await assertFails(updateDoc(doc(as("s", S), `${B}/categories/c1`), { salaryId: "s2" }));
+    await assertFails(deleteDoc(doc(as("a", A), `${B}/salaries/s1`)));
+  });
+
+  it("a salary can't be added in someone else's name, and amounts are whole fils", async () => {
+    await household();
+    await assertFails(setDoc(doc(as("a", A), `${B}/salaries/s3`), salary(S)));
+    await assertFails(setDoc(doc(as("s", S), `${B}/salaries/s3`), salary(S, { amount: 500.5 })));
+    await assertFails(setDoc(doc(as("s", S), `${B}/salaries/s3`), salary(S, { payDay: 40 })));
+    await assertFails(setDoc(doc(as("s", S), `${B}/categories/c3`), category("s1", { amount: -1 })));
+    await assertFails(setDoc(doc(as("s", S), `${B}/categories/c3`), category("s1", { kind: "other" })));
+    await assertFails(setDoc(doc(as("l", L), `${B}/salaries/s3`), salary(L)));
+  });
+
+  it("any member records a spend on any category; only whoever recorded it deletes it", async () => {
+    await household();
+    await assertSucceeds(setDoc(doc(as("a", A), `${B}/spends/p1`), spend(A)));
+    await assertFails(setDoc(doc(as("a", A), `${B}/spends/p2`), spend(S)));
+    await assertFails(setDoc(doc(as("l", L), `${B}/spends/p3`), spend(L)));
+    await assertFails(setDoc(doc(as("a", A), `${B}/spends/p4`), spend(A, { amount: 2.5 })));
+    await assertFails(setDoc(doc(as("a", A), `${B}/spends/p5`), spend(A, { categoryId: "missing" })));
+    await assertFails(updateDoc(doc(as("a", A), `${B}/spends/p1`), { amount: 1 }));
+    await assertFails(deleteDoc(doc(as("s", S), `${B}/spends/p1`)));
+    await assertSucceeds(deleteDoc(doc(as("a", A), `${B}/spends/p1`)));
+  });
+
+  it("part of a spend becomes a debt only with my own debt of that amount in the same batch", async () => {
+    await household();
+    const db = as("s", S);
+    const ok = writeBatch(db);
+    ok.set(doc(db, "txns/d1"), txn({ amount: 1000 }));
+    ok.set(doc(db, `${B}/spends/p1`), spend(S, { debtTxnId: "d1", debtAmount: 1000 }));
+    await assertSucceeds(ok.commit());
+    const wrong = writeBatch(db);
+    wrong.set(doc(db, "txns/d2"), txn({ amount: 1000 }));
+    wrong.set(doc(db, `${B}/spends/p2`), spend(S, { debtTxnId: "d2", debtAmount: 2000 }));
+    await assertFails(wrong.commit());
+    await assertFails(setDoc(doc(db, `${B}/spends/p3`), spend(S, { debtTxnId: "nope", debtAmount: 500 })));
+  });
+
+  it("only the salary's owner covers an overspend, from that salary only", async () => {
+    await household();
+    await setDoc(doc(as("s", S), `${B}/categories/c4`), category("s1", { name: "بقالة" }));
+    const move = (by: string, o: Record<string, unknown> = {}) =>
+      ({ month: "2026-12", from: null, to: "c1", amount: 5000, by, createdAt: serverTimestamp(), ...o });
+    await assertSucceeds(setDoc(doc(as("s", S), `${B}/moves/m1`), move(S)));
+    await assertSucceeds(setDoc(doc(as("s", S), `${B}/moves/m2`), move(S, { from: "c4" })));
+    await assertFails(setDoc(doc(as("a", A), `${B}/moves/m3`), move(A)));
+    await assertFails(setDoc(doc(as("s", S), `${B}/moves/m4`), move(S, { from: "c2" })));
+    await assertFails(setDoc(doc(as("s", S), `${B}/moves/m5`), move(S, { month: "Dec" })));
+    await assertFails(deleteDoc(doc(as("s", S), `${B}/moves/m1`)));
+  });
+
+  it("deleting a salary takes its categories in the same batch", async () => {
+    await household();
+    const db = as("s", S);
+    const b = writeBatch(db);
+    b.delete(doc(db, `${B}/categories/c1`));
+    b.delete(doc(db, `${B}/salaries/s1`));
+    await assertSucceeds(b.commit());
+  });
+});
