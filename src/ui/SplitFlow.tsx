@@ -397,7 +397,7 @@ export function SplitFlow({ onClose, onDone, groupId, orderId }: {
                     <span className="amt num">{jod(tx.amount)}</span>
                     <span className="send-pair">
                       <a className={`btn small ${reg || getNotifyVia() === "sms" ? "ghost" : "wa"}`} href={waLink(tx.debtor, msg)} target="_blank" rel="noopener" aria-label={t.waTo(nameOf(tx.debtor))}><WhatsApp />{t.whatsapp}</a>
-                      {!reg && <a className={`btn small ${getNotifyVia() === "sms" ? "" : "ghost"}`} href={smsLink(tx.debtor, msg)} aria-label={t.smsTo(nameOf(tx.debtor))}>💬 {t.viaSms}</a>}
+                      {!reg && <a className={`btn small ${getNotifyVia() === "sms" ? "" : "ghost"}`} href={smsLink(tx.debtor, msg)} aria-label={t.smsTo(nameOf(tx.debtor))}><span aria-hidden="true">💬</span> {t.viaSms}</a>}
                     </span>
                   </div>
                 );

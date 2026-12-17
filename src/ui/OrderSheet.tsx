@@ -27,7 +27,7 @@ export function OrderSheet({ id, onClose, onBill }: { id: string; onClose: () =>
         {people.map((p) => <OrderLine key={p} orderId={o.id} phone={p} name={nameOf(p)} value={o.lines[p] ?? ""} />)}
       </div>
       <div className="sticky-foot">
-        <button className="btn big warm" disabled={!filled} onClick={onBill}>🧾 {filled ? t.uploadBill : t.orderEmpty}</button>
+        <button className="btn big warm" disabled={!filled} onClick={onBill}><span aria-hidden="true">🧾</span> {filled ? t.uploadBill : t.orderEmpty}</button>
       </div>
     </Sheet>
   );

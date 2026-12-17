@@ -49,3 +49,58 @@ describe("visible focus on wrapped inputs (WCAG 2.4.7)", () => {
     expect(css).toMatch(new RegExp(`\\.${cls}:focus-within\\s*\\{[^}]*box-shadow:\\s*0 0 0 2px var\\(--accent\\)`));
   });
 });
+
+const src = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
+
+describe("focus ring is solid (WCAG 1.4.11)", () => {
+  it("uses the full accent colour, not a faded mix", () => {
+    const rule = css.match(/button:focus-visible[^{]*\{([^}]*)\}/)?.[1] ?? "";
+    expect(rule).toMatch(/outline:\s*3px solid var\(--accent\)/);
+    expect(rule).not.toMatch(/color-mix|transparent/);
+  });
+});
+
+describe("page structure (WCAG 1.3.1)", () => {
+  it("home content sits in <main>", () => {
+    expect(src("./Home.tsx")).toMatch(/<main className="wrap"/);
+  });
+  it("account sections have <h2> headings", () => {
+    const tabs = src("./Tabs.tsx");
+    expect(tabs.match(/<h2 className="acc-h">/g)?.length).toBe(2);
+    expect(tabs).toMatch(/<h2><span aria-hidden="true">📌<\/span> \{t\.openTitle\}<\/h2>/);
+  });
+});
+
+describe("focus returns to the opener when a sheet closes (WCAG 2.4.3)", () => {
+  it("Sheet saves document.activeElement and focuses it on close", () => {
+    const sheet = src("./Sheet.tsx");
+    expect(sheet).toMatch(/const opener = document\.activeElement/);
+    expect(sheet).toMatch(/opener\?\.isConnected\) opener\.focus\(/);
+  });
+});
+
+describe("touch targets are at least 44px (WCAG 2.5.8 / brand rule)", () => {
+  const minHeight = (sel: string) => {
+    const esc = sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const m = css.match(new RegExp(`^${esc}\\s*\\{([^}]*)\\}`, "m"))?.[1] ?? "";
+    return Number(m.match(/min-height:\s*(\d+)px/)?.[1] ?? 0);
+  };
+  it.each([".btn.small", ".frow .cmeta button.phone-line"])("%s", (sel) => {
+    expect(minHeight(sel)).toBeGreaterThanOrEqual(44);
+  });
+});
+
+describe("emoji in the UI", () => {
+  it("the lock is an SVG with hidden text, not 🔒", () => {
+    const tabs = src("./Tabs.tsx");
+    expect(tabs).not.toContain("🔒");
+    expect(tabs).toMatch(/<Lock \/>.*<span className="sr-only">، \{t\.cantEditTheirs\}<\/span>/);
+  });
+  it("decorative emoji next to button text are aria-hidden", () => {
+    const files = ["FriendSheet", "GroupSheets", "OperationSheet", "OrderSheet", "OutingSheet", "SplitFlow", "Tabs"];
+    for (const f of files) {
+      // An emoji right after a tag (">💬 ") or at the start of a JSX line means it is read aloud
+      expect(src(`./${f}.tsx`), f).not.toMatch(/(>|^\s+)(💬|📄|🔗|🗑|🧾|🧮|📞|⏰|📌) \{/m);
+    }
+  });
+});

@@ -296,7 +296,7 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
           </div>
           <div className="actions">
             <a className={`btn ${reg ? "ghost" : "wa"}`} href={waLink(phone, sentMsg)} target="_blank" rel="noopener" onClick={() => setPanel(null)}><WhatsApp />{s.sendWa}</a>
-            {!reg && <a className="btn ghost" href={smsLink(phone, sentMsg)} onClick={() => setPanel(null)}>💬 {s.sendSms}</a>}
+            {!reg && <a className="btn ghost" href={smsLink(phone, sentMsg)} onClick={() => setPanel(null)}><span aria-hidden="true">💬</span> {s.sendSms}</a>}
             <button className="btn ghost" onClick={() => setPanel(null)}>{s.ok}</button>
           </div>
         </div>
@@ -334,7 +334,7 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
           <span>{s.statementHow(f.name)}</span>
           <div className="actions">
             {!local && <a className="btn wa" href={waLink(phone, statement)} target="_blank" rel="noopener" onClick={() => setPanel(null)}><WhatsApp />{s.statementAsText}</a>}
-            <button className="btn ghost" onClick={() => { setPanel(null); if (!openStatement({ txns: f.txns, me, myName, name: f.name, phone, balance: f.balance })) toast(s.popupBlocked); }}>📄 {s.statementPdf}</button>
+            <button className="btn ghost" onClick={() => { setPanel(null); if (!openStatement({ txns: f.txns, me, myName, name: f.name, phone, balance: f.balance })) toast(s.popupBlocked); }}><span aria-hidden="true">📄</span> {s.statementPdf}</button>
           </div>
         </div>
       )}
@@ -377,7 +377,7 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
                   const isOpen = openThread === t.id;
                   return (
                     <button className={`talk${n ? " has" : ""}`} aria-expanded={isOpen} onClick={() => setOpenThread(isOpen ? null : t.id)}>
-                      💬 {n ? s.commentsCount(n) : s.addComment}
+                      <span aria-hidden="true">💬</span> {n ? s.commentsCount(n) : s.addComment}
                     </button>
                   );
                 })()}

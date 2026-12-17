@@ -74,7 +74,7 @@ export function OutingSheet({ id, onClose }: { id: string; onClose: () => void }
           </div>
           <div className="sticky-foot">
             <button className="btn big warm" disabled={defaultCame.length < 2 || o.status === "done"} onClick={() => { setCame(null); setStep("calc"); }}>
-              🧮 {o.status === "done" ? t.outingClosed : defaultCame.length < 2 ? t.outingNeedsTwo : t.calcOuting}
+              <span aria-hidden="true">🧮</span> {o.status === "done" ? t.outingClosed : defaultCame.length < 2 ? t.outingNeedsTwo : t.calcOuting}
             </button>
           </div>
         </>
@@ -145,7 +145,7 @@ export function OutingSheet({ id, onClose }: { id: string; onClose: () => void }
                   <span className="who"><b>{nameOf(x.phone)}</b><span>{x.net === 0 ? t.evenAmt : x.net < 0 ? t.owesYouAmt(jod(-x.net)) : t.youPayAmt(jod(x.net))}</span></span>
                   <span className="send-pair">
                     <a className={`btn small ${sms ? "ghost" : "wa"}`} href={waLink(x.phone, msg)} target="_blank" rel="noopener" aria-label={t.waTo(nameOf(x.phone))}><WhatsApp />{t.whatsapp}</a>
-                    <a className={`btn small ${sms ? "" : "ghost"}`} href={smsLink(x.phone, msg)} aria-label={t.smsTo(nameOf(x.phone))}>💬 {t.viaSms}</a>
+                    <a className={`btn small ${sms ? "" : "ghost"}`} href={smsLink(x.phone, msg)} aria-label={t.smsTo(nameOf(x.phone))}><span aria-hidden="true">💬</span> {t.viaSms}</a>
                   </span>
                 </div>
               );

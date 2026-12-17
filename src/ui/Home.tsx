@@ -56,7 +56,7 @@ export function Home() {
 
   return (
     <>
-      <div className="wrap" inert={!!open} aria-hidden={open ? true : undefined}>
+      <main className="wrap" inert={!!open} aria-hidden={open ? true : undefined}>
         <div className="topbar">
           <div className="brand">
             <span className="logo"><Logo /></span>
@@ -130,7 +130,7 @@ export function Home() {
             onDebtWith={(p) => setOpen({ kind: "friend", phone: p, action: "iLentHim" })}
             onAdd={() => setOpen({ kind: "add", action: "iLentHim" })} />
         )}
-      </div>
+      </main>
 
       <nav className="tabbar" inert={!!open} aria-hidden={open ? true : undefined} aria-label={t.appName}>
         <button aria-current={tab === "groups" ? "page" : undefined} onClick={() => setTab("groups")}>

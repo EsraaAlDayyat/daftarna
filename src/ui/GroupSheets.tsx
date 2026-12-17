@@ -152,7 +152,7 @@ export function GroupSheet({ id, onClose, onFriend, onAddMember, onOperation, on
         <h3>{t.members}</h3>
         <div className="mini-actions">
           <button className="btn small soft" onClick={onAddMember}>{t.addByPhone}</button>
-          <button className="btn small soft" aria-expanded={showInvite} onClick={() => setInvite(!showInvite)}>🔗 {t.inviteShort}</button>
+          <button className="btn small soft" aria-expanded={showInvite} onClick={() => setInvite(!showInvite)}><span aria-hidden="true">🔗</span> {t.inviteShort}</button>
         </div>
       </div>
       {showInvite && <InviteCard group={g} />}
@@ -242,7 +242,7 @@ export function GroupSheet({ id, onClose, onFriend, onAddMember, onOperation, on
         {!ending ? (
           <div className="group-end-links">
             {g.createdBy === me || alone
-              ? <button className="link-btn danger" onClick={() => setEnding("delete")}>🗑 {t.deleteGroup}</button>
+              ? <button className="link-btn danger" onClick={() => setEnding("delete")}><span aria-hidden="true">🗑</span> {t.deleteGroup}</button>
               : null}
             {!alone && <button className="link-btn danger" onClick={() => setEnding("leave")}>↩ {t.leaveGroup}</button>}
           </div>
