@@ -232,6 +232,7 @@ const jo = {
   struckTag: "مشطوب",
   youAdded: "أنت سجّلتها",
   theyAdded: (n: string) => `من ${n}`,
+  cantEditTheirs: "ولا يمكنك تعديله",
   onlyTheyCanEdit: (n: string) => `هذا الدين من تسجيل ${n}، ولا يعدّله أو يشطبه غير ${n}. إذا فيه غلط، اكتب تعليق.`,
   colorsNote: "الأخضر لك، والأحمر عليك.",
   newDebt: "دين جديد",

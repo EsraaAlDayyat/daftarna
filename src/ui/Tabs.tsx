@@ -7,7 +7,7 @@ import { displayPhone, isLocalId, smsLink, waLink, type Phone } from "@daftarna/
 import { useApp } from "./AppContext";
 import { Avatar } from "./Avatar";
 import { Sheet } from "./Sheet";
-import { Arrow, Bell, Contacts, Dialpad, Handshake, Plus, Search, Share, UserPlus, Wallet, WhatsApp } from "./icons";
+import { Arrow, Bell, Contacts, Dialpad, Handshake, Lock, Plus, Search, Share, UserPlus, Wallet, WhatsApp } from "./icons";
 import { IconTile } from "./IconTile";
 import { EmptyState } from "./EmptyState";
 import { DeleteToggle } from "./DeleteToggle";
@@ -113,9 +113,9 @@ function ReachSheet({ friend, onClose }: { friend: Friend; onClose: () => void }
     <Sheet title={friend.name} lead={<Avatar name={friend.name} id={friend.phone} size={44} />} onClose={onClose}>
       <p className="muted num" dir="ltr" style={{ margin: "-8px 0 0", textAlign: "end" }}>{displayPhone(friend.phone)}</p>
       <div className="reach">
-        <a className="btn big outline" href={`tel:${tel}`}>📞 {t.call}</a>
+        <a className="btn big outline" href={`tel:${tel}`}><span aria-hidden="true">📞</span> {t.call}</a>
         <a className="btn big outline" href={waLink(tel, "")} target="_blank" rel="noopener"><WhatsApp />{t.whatsapp}</a>
-        <a className="btn big outline" href={`sms:${tel}`}>💬 {t.viaSms}</a>
+        <a className="btn big outline" href={`sms:${tel}`}><span aria-hidden="true">💬</span> {t.viaSms}</a>
       </div>
     </Sheet>
   );
@@ -177,6 +177,7 @@ export function AccountsTab({ friends, onFriend, onDebtWith, onAdd, part: openPa
     if (!list.length) return null;
     return (
       <section className={`acc ocard ${key}`}>
+        <h2 className="acc-h">
         <button className="acc-more" aria-expanded={isOpen} onClick={() => setOpenPart(isOpen ? null : key)}>
           <span className="sq"><Arrow dir={isIn ? "down-left" : "up-right"} /></span>
           <span className="who">
@@ -186,6 +187,7 @@ export function AccountsTab({ friends, onFriend, onDebtWith, onAdd, part: openPa
           <span className="acc-sum num">{jod(total)}</span>
           <span className="chev" aria-hidden="true">{isOpen ? "˄" : "˅"}</span>
         </button>
+        </h2>
         {isOpen && (
           <div className="olist">
             {list.map((f) => {
@@ -269,7 +271,7 @@ function LatestBill() {
   const hide = () => { setHidden(latest.billId!); try { localStorage.setItem("daftarna-seen-bill", latest.billId!); } catch { /* */ } };
   return (
     <div className="bill-card">
-      <span className="ic">✨</span>
+      <span className="ic" aria-hidden="true">✨</span>
       <div className="who">
         <div className="bill-head"><b>{!latest.note || latest.note.startsWith("فاتورة") ? t.billReady(latest.note.replace(/^فاتورة\s*/, "") || t.theBill) : t.opReady(latest.note)}</b><span className="status">{t.readyToSettle}</span></div>
         <span className="muted">{t.billReadyText}</span>
@@ -411,11 +413,13 @@ function QuickSettle({ theyOwe, iOwe }: { theyOwe: Friend[]; iOwe: Friend[] }) {
 
   return (
     <section className="ocard qs-card">
+      <h2 className="acc-h">
       <button className="acc-more" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="sq"><Handshake /></span>
         <span className="who"><b>{t.qsTitle}</b><span>{t.qsCount(theyOwe.length + iOwe.length)}</span></span>
         <span className="chev" aria-hidden="true">{open ? "˄" : "˅"}</span>
       </button>
+      </h2>
       {open && (
         <>
           <p className="muted" style={{ margin: 0 }}>{t.qsHint}</p>
@@ -461,18 +465,18 @@ function OpenItems({ friends, onFriend }: { friends: Friend[]; onFriend: (p: Pho
   return (
     <section className="ocard open-items" aria-label={t.openTitle}>
       <div className="oi-head">
-        <b>📌 {t.openTitle}</b>
+        <h2><span aria-hidden="true">📌</span> {t.openTitle}</h2>
         <span className="muted">{openCount ? t.openCount(openCount) : t.allPaid}</span>
       </div>
       {late.length > 0 && (
         <div className="oi-late">
-          <span>⏰ {t.lateNudge(late.map((f) => f.name).join("، "), OLD_AFTER_DAYS)}</span>
+          <span><span aria-hidden="true">⏰</span> {t.lateNudge(late.map((f) => f.name).join("، "), OLD_AFTER_DAYS)}</span>
           <div className="oi-late-btns">
             {late.slice(0, 3).map((f) => {
               const msg = waReminder(f.name, f.balance, dialect, myCliq);
               return (
                 <span key={f.phone} className="send-pair">
-                  <a className="btn small" href={smsLink(f.phone, msg)} aria-label={t.smsTo(f.name)}>💬 {f.name}</a>
+                  <a className="btn small" href={smsLink(f.phone, msg)} aria-label={t.smsTo(f.name)}><span aria-hidden="true">💬</span> {f.name}</a>
                   <a className="btn small ghost" href={waLink(f.phone, msg)} target="_blank" rel="noopener" aria-label={t.waTo(f.name)}><WhatsApp /></a>
                 </span>
               );
@@ -487,7 +491,7 @@ function OpenItems({ friends, onFriend }: { friends: Friend[]; onFriend: (p: Pho
               <Avatar name={f.name} id={f.phone} size={34} />
               <span className="who">
                 <b>{f.name}</b>
-                <span className="muted">{x.note || t.debtWord} · {days(x) === 0 ? t.today : t.daysAgo(days(x))}{x.createdBy !== me ? ` · 🔒 ${t.theyAdded(x.createdByName || f.name)}` : ""}</span>
+                <span className="muted">{x.note || t.debtWord} · {days(x) === 0 ? t.today : t.daysAgo(days(x))}{x.createdBy !== me && <> · <span className="lock-ic"><Lock /></span>{t.theyAdded(x.createdByName || f.name)}<span className="sr-only">، {t.cantEditTheirs}</span></>}</span>
               </span>
               <span className={`num ${mine ? "pos" : "neg"}${done ? " struck" : ""}`}>{`${mine ? t.owedShort : t.oweShort} ${jod(done ? x.amount : left)}`}</span>
             </button>

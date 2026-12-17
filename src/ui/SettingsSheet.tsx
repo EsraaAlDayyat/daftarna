@@ -107,7 +107,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         </section>
 
         <section className="set-card">
-          <div className="set-head"><span className="ic">📨</span><b>{t.tellTitle}</b></div>
+          <div className="set-head"><span className="ic" aria-hidden="true">📨</span><b>{t.tellTitle}</b></div>
           <span className="muted">{t.tellHint}</span>
           <div className="seg" role="group" aria-label={t.tellTitle}>
             {([["sms", t.viaSms], ["wa", t.viaWa], ["ask", t.viaAsk]] as [NotifyVia, string][]).map(([k, l]) => (

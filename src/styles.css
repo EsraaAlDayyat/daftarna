@@ -38,6 +38,8 @@ body {
 button, input, select, textarea { font: inherit; color: inherit; }
 .num { font-variant-numeric: tabular-nums; }
 h1, h2, h3 { margin: 0; letter-spacing: 0; }
+/* Section heading that wraps a disclosure button: the button keeps its own look */
+.acc-h { font: inherit; color: inherit; }
 
 /* ───── Page ───── */
 .wrap {
@@ -143,7 +145,7 @@ input, textarea, select {
 }
 input:focus { border-color: var(--accent); outline: none; }
 input:focus-visible, button:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px;
+  outline: 3px solid var(--accent); outline-offset: 2px;
 }
 input[dir="ltr"] { text-align: right; }
 input[dir="ltr"]::placeholder { text-align: right; }
@@ -165,7 +167,7 @@ label.l, span.l { display: block; font-size: 14px; color: var(--ink-soft); margi
 .btn.wa { background: #1f9d55; color: #fff; }
 .btn.block { width: 100%; }
 .btn.big { min-height: 50px; font-size: 17px; border-radius: 14px; }
-.btn.small { min-height: 38px; padding: 4px 14px; font-size: 14.5px; border-radius: 14px; }
+.btn.small { min-height: 44px; padding: 4px 14px; font-size: 14.5px; border-radius: 14px; }
 .btn svg { width: 20px; height: 20px; flex: none; }
 .link-btn { background: none; border: 0; color: var(--accent); font-weight: 500; cursor: pointer; padding: 6px 0; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -330,6 +332,8 @@ label.l, span.l { display: block; font-size: 14px; color: var(--ink-soft); margi
 .settings-list { display: flex; flex-direction: column; gap: 10px; }
 .settings-list .card { background: var(--sheet); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
 
+.who span.lock-ic { display: inline; }
+.lock-ic svg { width: 13px; height: 13px; vertical-align: -2px; margin-inline-end: 3px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Bottom tabs */
@@ -696,7 +700,7 @@ label.l, span.l { display: block; font-size: 14px; color: var(--ink-soft); margi
 .frow.contact .frow-hit { position: absolute; inset: 0; border: 0; background: transparent; border-radius: inherit; cursor: pointer; z-index: 0; }
 .frow.contact > *:not(.frow-hit) { position: relative; z-index: 1; pointer-events: none; }
 .frow.contact .cmeta button { pointer-events: auto; cursor: pointer; font: inherit; }
-.frow .cmeta button.phone-line { background: none; border: 0; padding: 4px 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.frow .cmeta button.phone-line { background: none; border: 0; padding: 0; min-height: 44px; align-items: center; cursor: pointer; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .frow .cmeta button.cliq-mini { background: var(--sheet); padding: 2px 8px 2px 2px; }
 .reach { display: flex; flex-direction: column; gap: 10px; }
 .reach .btn { justify-content: center; text-decoration: none; }
@@ -760,7 +764,7 @@ label.l, span.l { display: block; font-size: 14px; color: var(--ink-soft); margi
 /* ───── Open items on the summary ───── */
 .open-items { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
 .open-items .oi-head { display: flex; justify-content: space-between; align-items: baseline; }
-.open-items .oi-head b { font-weight: 500; font-size: 17px; }
+.open-items .oi-head h2 { font-weight: 500; font-size: 17px; }
 .open-items .oi-head .muted { font-size: 14px; }
 .oi-late { background: var(--owe-bg); color: var(--ink); border-radius: 14px; padding: 10px 12px; font-size: 14.5px; display: flex; flex-direction: column; gap: 8px; }
 .oi-late-btns { display: flex; flex-wrap: wrap; gap: 8px; }
