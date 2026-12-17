@@ -38,7 +38,7 @@ const newOpId = () => `op-${Date.now().toString(36)}-${Math.random().toString(36
 export default function Operation() {
   // kind=gift opens a gift straight away. A gift is personal: it is never tied to a group
   const params = useLocalSearchParams<{ groupId?: string; kind?: string }>();
-  const { t, groups, friends, me, myName, backend, toast, txns } = useApp();
+  const { t, groups, friends, me, myName, backend, toast, txns, registered } = useApp();
   const g = params.groupId ? groups.find((x) => x.id === params.groupId) : undefined;
   const startKind = params.kind === "gift" || params.kind === "trip" || params.kind === "shared" ? params.kind : null;
   const [step, setStep] = useState<Step>(startKind ? "details" : "type");
@@ -332,7 +332,7 @@ export default function Operation() {
               <Text style={ui.muted}>{t.opTellThem}</Text>
               {made.filter((tx) => !isLocalId(tx.debtor)).map((tx) => (
                 <SendRow key={tx.id} phone={tx.debtor} name={nameOf(tx.debtor)} sub={jod(tx.amount)}
-                  message={waTxnMessage(tx, me, shortName(tx.debtor), balanceAfter([...txns.filter((x) => x.parties.includes(tx.debtor) && x.id !== tx.id), tx], me))} />
+                  message={waTxnMessage(tx, me, shortName(tx.debtor), balanceAfter([...txns.filter((x) => x.parties.includes(tx.debtor) && x.id !== tx.id), tx], me), "jo", registered(tx.debtor) === true ? {} : { fromName: myName })} />
               ))}
             </>
           )}

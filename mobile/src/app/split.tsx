@@ -26,7 +26,7 @@ const newId = () => `i${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 export default function Split() {
   const params = useLocalSearchParams<{ groupId?: string; orderId?: string }>();
-  const { t, backend, me, myName, friends, toast, txns, groups, orders } = useApp();
+  const { t, backend, me, myName, friends, toast, txns, groups, orders, registered } = useApp();
   const order = orders.find((o) => o.id === params.orderId);
   const group = groups.find((g) => g.id === (params.groupId ?? order?.groupId));
   // People who wrote something in the order
@@ -294,7 +294,7 @@ export default function Split() {
           <Text style={ui.muted}>{t.splitDoneNote}</Text>
           {payer === me && made.filter((tx) => !isLocalId(tx.debtor)).map((tx) => (
             <SendRow key={tx.id} phone={tx.debtor} name={nameOf(tx.debtor)} sub={jod(tx.amount)}
-              message={waTxnMessage(tx, me, nameOf(tx.debtor), balanceAfter([...txns.filter((x) => x.parties.includes(tx.debtor) && x.id !== tx.id), tx], me))} />
+              message={waTxnMessage(tx, me, nameOf(tx.debtor), balanceAfter([...txns.filter((x) => x.parties.includes(tx.debtor) && x.id !== tx.id), tx], me), "jo", registered(tx.debtor) === true ? {} : { fromName: myName })} />
           ))}
         </>
       )}

@@ -1,9 +1,11 @@
-// Notification and message text (WhatsApp/SMS), in simplified Modern Standard Arabic.
-// Shared by the app and Cloud Functions.
+// Notification and message text (WhatsApp/SMS). Shared by the app and Cloud Functions.
+// Messages a friend reads (reminder, balance, statement) use light Jordanian Arabic;
+// amounts stay in Latin digits so they can be copied into a bank app.
 import { formatJodLatin, type Fils } from "./money";
 import type { Phone } from "./phone";
 import { signedFor, type Txn } from "./ledger";
 import { LOCALE } from "./locale";
+import { lastOwedReason, type Friend } from "./friends";
 
 const j = (f: Fils) => `${formatJodLatin(f)} د.أ`;
 
@@ -12,7 +14,7 @@ export type Dialect = "jo" | "eg";
 
 /** Balance line from the viewer's perspective. */
 function balanceLine(balance: Fils, otherName?: string): string {
-  if (balance === 0) return "لا يوجد رصيد بينكما ✓";
+  if (balance === 0) return "خالصين ✓";
   if (otherName) return balance > 0 ? `لك عند ${otherName} ${j(balance)}` : `عليك لـ${otherName} ${j(-balance)}`;
   return balance > 0 ? `لك عنده ${j(balance)}` : `عليك له ${j(-balance)}`;
 }
@@ -61,8 +63,26 @@ export function notificationText(t: Txn, viewer: Phone, balanceAfter: Fils, plac
 export const APP_URL = "https://daftarna-99fad.web.app";
 const footer = `\n\n📒 دفترنا: ${APP_URL}`;
 
+/**
+ * For a friend without the app: who sent this and how to make it stop.
+ * The message goes from the sender's own phone, so stopping means telling them.
+ */
+export function fromFriendLine(fromName: string): string {
+  const who = fromName.trim() || "صديقك";
+  return `ℹ️ هاي الرسالة من ${who} عبر دفترنا، دفتر ديون صغير بين الأصحاب. إذا ما بدك رسائل زي هاي، احكي لـ${who} وبتوقف.`;
+}
+
+/** Options for a message to a friend. */
+export interface FriendMsgOpts {
+  /** Set when the friend doesn't have the app: adds who sent it and how to stop it. */
+  fromName?: string;
+}
+
+const withFooter = (body: string, o: FriendMsgOpts = {}) =>
+  `${body}${o.fromName !== undefined ? `\n\n${fromFriendLine(o.fromName)}` : ""}${footer}`;
+
 /** Message to a friend about one entry (WhatsApp or SMS). Short lines, the total last, then the app link. */
-export function waTxnMessage(t: Txn, me: Phone, otherName: string, balanceAfterForMe: Fils, _d: Dialect = "jo"): string {
+export function waTxnMessage(t: Txn, me: Phone, otherName: string, balanceAfterForMe: Fils, _d: Dialect = "jo", opts: FriendMsgOpts = {}): string {
   const a = j(t.amount);
   const what = t.note ? t.note.replace(/^إلغاء: /, "") : "";
   const mine = signedFor(t, me) > 0; // the entry is in my favour: they owe me for it
@@ -73,7 +93,7 @@ export function waTxnMessage(t: Txn, me: Phone, otherName: string, balanceAfterF
     line = mine
       ? `دفعت لك ${a} سدادًا لـ«${item}» ✅`
       : `استلمت منك ${a} سدادًا لـ«${item}»، شكرًا لك 🙏`;
-    return `مرحبًا ${otherName} 👋\n${line}\n${balanceForThem(balanceAfterForMe)}${footer}`;
+    return withFooter(`مرحبًا ${otherName} 👋\n${line}\n${balanceForThem(balanceAfterForMe)}`, opts);
   }
   switch (t.kind) {
     case "split":
@@ -96,18 +116,44 @@ export function waTxnMessage(t: Txn, me: Phone, otherName: string, balanceAfterF
         ? `دفعت عنك ${a}${what ? ` مقابل: ${what}` : ""}`
         : `دفعت عني ${a}${what ? ` مقابل: ${what}` : ""}، شكرًا لك 🙏`;
   }
-  return `مرحبًا ${otherName} 👋\n${line}\n${balanceForThem(balanceAfterForMe)}${footer}`;
+  return withFooter(`مرحبًا ${otherName} 👋\n${line}\n${balanceForThem(balanceAfterForMe)}`, opts);
 }
 
 /** The balance phrased from the friend's side (the opposite of mine). */
 function balanceForThem(balanceForMe: Fils): string {
-  if (balanceForMe === 0) return "✅ لا يوجد رصيد بيننا الآن";
-  return balanceForMe > 0 ? `👈 إجمالي المستحق عليك: ${j(balanceForMe)}` : `👈 رصيدك لديّ: ${j(-balanceForMe)}`;
+  if (balanceForMe === 0) return "خالصين ✓";
+  return balanceForMe > 0 ? `👈 المجموع اللي عليك: ${j(balanceForMe)}` : `👈 إلك عندي: ${j(-balanceForMe)}`;
 }
 
-export function waReminder(otherName: string, balanceForMe: Fils, _d: Dialect = "jo", myCliq = ""): string {
-  const pay = myCliq ? `\n💳 يمكنك التحويل عبر CliQ: ${myCliq}` : "";
-  return `مرحبًا ${otherName} 🌷\nتذكير لطيف بأن المستحق عليك ${j(balanceForMe)}.\nشكرًا لك 🙏${pay}${footer}`;
+export interface ReminderOpts extends FriendMsgOpts {
+  /** My CliQ alias, so they can pay straight away. */
+  cliq?: string;
+  /** What the newest open debt was for («عشاء الخميس»). */
+  reason?: string;
+}
+
+/** A gentle reminder: the amount, what it was for, no pressure, and where to pay. */
+export function waReminder(otherName: string, balanceForMe: Fils, o: ReminderOpts = {}): string {
+  const reason = o.reason?.replace(/^(إلغاء|سداد): /, "").trim();
+  const lines = [
+    `مرحبا ${otherName} 🌷`,
+    `بس للتذكير: باقي عليك ${j(balanceForMe)}${reason ? ` من «${reason}»` : ""}.`,
+    "على راحتك 🙏",
+  ];
+  if (o.cliq) lines.push(`CliQ: ${o.cliq}`);
+  return withFooter(lines.join("\n"), o);
+}
+
+/**
+ * The reminder for one friend who owes me: the newest open debt's reason, my CliQ,
+ * and, when they may not have the app (`hasApp` not true), who sent it and how to stop it.
+ */
+export function reminderFor(f: Friend, me: Phone, myName: string, myCliq: string, hasApp: boolean | null): string {
+  return waReminder(f.name, f.balance, {
+    cliq: myCliq,
+    reason: lastOwedReason(f, me),
+    ...(hasApp === true ? {} : { fromName: myName }),
+  });
 }
 
 const dfmt = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric" });
@@ -115,15 +161,14 @@ const dfmt = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", y
 /** Full account statement. */
 export function waStatement(txns: Txn[], me: Phone, otherName: string, myName: string, _d: Dialect = "jo"): string {
   const rows = [...txns].sort((a, b) => a.createdAt - b.createdAt).map((t) => {
-    const v = signedFor(t, me);
-    const sign = v > 0 ? "+" : "−";
-    return `• ${dfmt.format(t.createdAt)}: ${sign}${formatJodLatin(t.amount)}${t.note ? ` ${t.note}` : ""}`;
+    // From the friend's side: an entry in my favour is on them
+    const side = signedFor(t, me) > 0 ? "عليك" : "إلك";
+    return `• ${dfmt.format(t.createdAt)}: ${side} ${j(t.amount)}${t.note ? `، ${t.note}` : ""}`;
   });
   const bal = txns.reduce((s, t) => s + signedFor(t, me), 0);
   return [
     `كشف الحساب بين ${myName} و${otherName}`,
-    `(+ مستحق عليك، − مستحق لك)`,
-    ...(rows.length ? rows : ["لا توجد قيود"]),
+    ...(rows.length ? rows : ["ما في ديون مسجّلة"]),
     "──────",
     balanceForThem(bal),
   ].join("\n") + footer;
@@ -144,7 +189,7 @@ export function waOutingMessage(otherName: string, title: string, total: Fils, s
     `حسبة ${title} 🏕️`,
     `المجموع: ${j(total)} — حصة كل شخص: ${j(share)}`,
     `دفعت: ${j(paid)}`,
-    net === 0 ? "✅ حسابك متعادل" : net > 0 ? `👈 لك: ${j(net)} وسأحوّلها لك` : `👈 عليك: ${j(-net)}`,
+    net === 0 ? "خالصين ✓" : net > 0 ? `👈 لك: ${j(net)} وسأحوّلها لك` : `👈 عليك: ${j(-net)}`,
   ];
   return lines.join("\n") + footer;
 }

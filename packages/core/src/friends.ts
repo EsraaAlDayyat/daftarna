@@ -108,3 +108,9 @@ export function oldestOwedToMe(friends: Friend[], me: Phone): OpenDebt | null {
   }
   return best;
 }
+
+/** What the newest debt they still owe me was for, for the reminder («من عشاء الخميس»). Empty if it has no note. */
+export function lastOwedReason(f: Friend, me: Phone): string {
+  const mine = openDebts(f, me).filter((d) => d.mine);
+  return mine.length ? mine[mine.length - 1].txn.note.trim() : "";
+}

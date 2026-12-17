@@ -8,11 +8,11 @@ import { getNotifyVia } from "./notifyPref";
 import { useDialect } from "./i18n";
 
 /** Tells a friend without the app about a new entry: the SMS or WhatsApp app opens with the words ready. */
-export function tellFriend(t: Txn, phone: Phone, name: string, history: Txn[], me: Phone, reg: boolean | null, dialect: "jo" | "eg") {
+export function tellFriend(t: Txn, phone: Phone, name: string, history: Txn[], me: Phone, reg: boolean | null, dialect: "jo" | "eg", myName: string) {
   if (reg === true || isLocalId(phone)) return; // in-app notification, or a name-only friend
   const via = getNotifyVia();
   if (via === "ask") return;
-  const msg = waTxnMessage(t, me, name, balanceAfter([...history, t], me), dialect);
+  const msg = waTxnMessage(t, me, name, balanceAfter([...history, t], me), dialect, { fromName: myName });
   if (via === "sms") {
     // A hook for the tutorial recorder, which can't open the SMS app
     const hook = (window as unknown as { __daftarnaOpenSms?: (url: string, msg: string) => void }).__daftarnaOpenSms;
@@ -42,7 +42,7 @@ export function PayToggle({ txn, left, done, phone, name, history, onPaid }: {
       setJustPaid(true);
       onPaid?.(txn.id);
       toast(t.markedPaid);
-      tellFriend(p, phone, name, history, me, registered(phone), dialect);
+      tellFriend(p, phone, name, history, me, registered(phone), dialect, myName);
     } catch { toast(t.tryAgain); }
     finally { setBusy(false); }
   }

@@ -1,7 +1,7 @@
 // The "my friends" and "settle my accounts" tabs.
 import { useMemo, useState } from "react";
 import { paidStates, settlementFor, signedFor, type Txn } from "@daftarna/core/ledger";
-import { waReminder } from "@daftarna/core/messages";
+import { reminderFor } from "@daftarna/core/messages";
 import { jod } from "@daftarna/core/money";
 import { displayPhone, isLocalId, smsLink, waLink, type Phone } from "@daftarna/core/phone";
 import { useApp } from "./AppContext";
@@ -123,8 +123,8 @@ function ReachSheet({ friend, onClose }: { friend: Friend; onClose: () => void }
 
 /** Everyone who owes me, each with a ready WhatsApp reminder. */
 function RemindSheet({ friends, onClose }: { friends: Friend[]; onClose: () => void }) {
-  const { t, dialect } = useDialect();
-  const { myCliq } = useApp();
+  const { t } = useDialect();
+  const { me, myName, myCliq, registered } = useApp();
   return (
     <Sheet title={t.remindTitle} onClose={onClose}>
       <p className="muted" style={{ margin: "-8px 0 0" }}>{t.remindHint}</p>
@@ -133,7 +133,7 @@ function RemindSheet({ friends, onClose }: { friends: Friend[]; onClose: () => v
           <div key={f.phone} className="row static">
             <Avatar name={f.name} id={f.phone} />
             <span className="who"><b>{f.name}</b><span className="num">{jod(f.balance)}</span></span>
-            <a className="btn small wa" href={waLink(f.phone, waReminder(f.name, f.balance, dialect, myCliq))} target="_blank" rel="noopener">{t.whatsapp}</a>
+            <a className="btn small wa" href={waLink(f.phone, reminderFor(f, me, myName, myCliq, registered(f.phone)))} target="_blank" rel="noopener">{t.whatsapp}</a>
           </div>
         ))}
       </div>
@@ -439,8 +439,8 @@ const OLD_AFTER_DAYS = 14;
  * remind people whose debt to me is more than two weeks old.
  */
 function OpenItems({ friends, onFriend }: { friends: Friend[]; onFriend: (p: Phone) => void }) {
-  const { t, dialect } = useDialect();
-  const { me, myCliq } = useApp();
+  const { t } = useDialect();
+  const { me, myName, myCliq, registered } = useApp();
   const [all, setAll] = useState(false);
   // Items paid from this card stay in view (as "تم الدفع") until the next visit
   const [paidNow, setPaidNow] = useState<Set<string>>(() => new Set());
@@ -473,7 +473,7 @@ function OpenItems({ friends, onFriend }: { friends: Friend[]; onFriend: (p: Pho
           <span><span aria-hidden="true">⏰</span> {t.lateNudge(late.map((f) => f.name).join("، "), OLD_AFTER_DAYS)}</span>
           <div className="oi-late-btns">
             {late.slice(0, 3).map((f) => {
-              const msg = waReminder(f.name, f.balance, dialect, myCliq);
+              const msg = reminderFor(f, me, myName, myCliq, registered(f.phone));
               return (
                 <span key={f.phone} className="send-pair">
                   <a className="btn small" href={smsLink(f.phone, msg)} aria-label={t.smsTo(f.name)}><span aria-hidden="true">💬</span> {f.name}</a>

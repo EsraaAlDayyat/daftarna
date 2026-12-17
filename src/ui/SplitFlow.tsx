@@ -390,7 +390,7 @@ export function SplitFlow({ onClose, onDone, groupId, orderId }: {
             <div className="ledger">
               {made.map((tx) => {
                 const reg = registered(tx.debtor);
-                const msg = waTxnMessage(tx, me, nameOf(tx.debtor), balanceAfter([...txns.filter((x) => x.parties.includes(tx.debtor) && x.id !== tx.id), tx], me), dialect);
+                const msg = waTxnMessage(tx, me, nameOf(tx.debtor), balanceAfter([...txns.filter((x) => x.parties.includes(tx.debtor) && x.id !== tx.id), tx], me), dialect, reg === true ? {} : { fromName: myName });
                 return (
                   <div key={tx.id} className="share-row">
                     <span className="who"><b>{nameOf(tx.debtor)}</b><span>{reg ? t.hasApp(nameOf(tx.debtor)) : t.noApp(nameOf(tx.debtor))}</span></span>
