@@ -3,6 +3,7 @@
 import { formatJodLatin, type Fils } from "./money";
 import type { Phone } from "./phone";
 import { signedFor, type Txn } from "./ledger";
+import { LOCALE } from "./locale";
 
 const j = (f: Fils) => `${formatJodLatin(f)} د.أ`;
 
@@ -109,7 +110,7 @@ export function waReminder(otherName: string, balanceForMe: Fils, _d: Dialect = 
   return `مرحبًا ${otherName} 🌷\nتذكير لطيف بأن المستحق عليك ${j(balanceForMe)}.\nشكرًا لك 🙏${pay}${footer}`;
 }
 
-const dfmt = new Intl.DateTimeFormat("ar-JO", { day: "numeric", month: "short", year: "numeric", numberingSystem: "latn" });
+const dfmt = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric" });
 
 /** Full account statement. */
 export function waStatement(txns: Txn[], me: Phone, otherName: string, myName: string, _d: Dialect = "jo"): string {

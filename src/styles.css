@@ -229,6 +229,8 @@ label.l, span.l { display: block; font-size: 14px; color: var(--ink-soft); margi
   background: var(--sheet); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 16px; text-align: center;
 }
 .big-bal .amt { font-weight: 500; font-size: 32px; line-height: 1.2; }
+.quick-bal { margin: -6px 0 2px; font-size: 14px; }
+.quick-bal b { font-weight: 500; }
 .big-bal .lbl { color: var(--ink-soft); font-size: 15px; }
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--sheet); border-radius: 18px; padding: 5px; box-shadow: var(--shadow); }
 .seg button {
@@ -855,14 +857,6 @@ input, select, textarea { background: var(--sheet); }
   box-shadow: 0 8px 20px rgba(31, 92, 71, .28); cursor: pointer; }
 .fab svg { width: 26px; height: 26px; }
 .fab:active { transform: scale(.95); }
-.quick-debt { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.qd { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 10px; border: 0; border-radius: 16px; background: var(--sheet); color: var(--ink); font: inherit; cursor: pointer; text-align: center; }
-.qd b { font-size: 17px; font-weight: 500; }
-.qd span:last-child { font-size: 13px; color: var(--ink-soft); }
-.qd-ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; }
-.qd.pos .qd-ic { background: var(--paid-bg); color: var(--paid); }
-.qd.neg .qd-ic { background: var(--owe-bg); color: var(--owe); }
-.qd-ic svg { width: 22px; height: 22px; }
 
 /* Group page: order status and latest operations (SPEC item 10) */
 .order-status { font-size: 13px; font-weight: 600; color: var(--ink-soft); }

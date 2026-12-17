@@ -39,7 +39,7 @@ type Panel = null | { kind: "sent"; txn: Txn } | { kind: "dup"; txn: Txn } | { k
 
 export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
   phone: Phone; onClose: () => void; onOpenFriend?: (p: Phone) => void;
-  /** Opened from the quick "+" button: the form starts open with this side chosen. */
+  /** Opened to record a debt (after picking the person): a small amount form comes first, with this side preset. */
   startAction?: ManualAction;
 }) {
   const { friends, me, myName, myCliq, backend, toast, registered, comments, contacts } = useApp();
@@ -60,6 +60,8 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
   const paid = useMemo(() => paidStates(f?.txns ?? []), [f?.txns]);
   // The entry form opens on its own only for a new friend; otherwise the lists come first
   const [showForm, setShowForm] = useState(() => !!startAction || !(f?.txns.length));
+  // Quick entry: only the amount form until the debt is saved, then the person's full page
+  const [quick, setQuick] = useState(!!startAction);
   // Opened to record a debt: the cursor waits in the amount, nothing else to tap first
   const amountRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -129,6 +131,8 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
       if (reg !== true && !local && getNotifyVia() === "ask") setPanel({ kind: "sent", txn: t });
       tellThem(t);
       toast(s.recorded);
+      // After a quick entry the person's page opens with the new debt on top, form folded away
+      if (quick) { setQuick(false); setShowForm(false); }
     } catch { setErr(s.saveFailed); }
     finally { setBusy(false); }
   }
@@ -183,6 +187,58 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
     ? waTxnMessage(panel.txn, me, f.name, balanceAfter(f.txns.some((x) => x.id === panel.txn.id) ? f.txns : [...f.txns, panel.txn], me), dialect)
     : "";
   const statement = waStatement(f.txns, me, f.name, myName, dialect);
+
+  const entryForm = (
+    <form onSubmit={record} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div className="seg two" role="group" aria-label={s.newDebt}>
+        {ACTIONS.map((a) => (
+          <button type="button" key={a.id} aria-pressed={action === a.id} onClick={() => setAction(a.id)}>
+            {a.label}<small>{a.hint}</small>
+          </button>
+        ))}
+      </div>
+      <div className="form">
+        <div>
+          <label className="l" htmlFor="amt">{s.amount} ({s.jod})</label>
+          <input id="amt" ref={amountRef} inputMode="decimal" dir="ltr" value={amount} placeholder="0.000"
+            onChange={(e) => { setAmount(e.target.value); if (panel?.kind === "dup") setPanel(null); }} />
+        </div>
+        <div>
+          <label className="l" htmlFor="nt">{s.note}</label>
+          <input id="nt" value={note} onChange={(e) => setNote(e.target.value)} placeholder={s.notePh} maxLength={80} />
+        </div>
+      </div>
+      {panel?.kind === "dup" && (
+        <div className="confirm calm" role="alertdialog" aria-label={s.dupSame}>
+          <span>{s.dupBy(
+            panel.txn.createdBy === me ? null : panel.txn.createdByName || f.name,
+            jod(panel.txn.amount), panel.txn.note, dateLabel(panel.txn.createdAt, s),
+          )}</span>
+          <div className="actions">
+            <button type="button" className="btn" onClick={() => { setPanel(null); setAmount(""); setNote(""); toast(s.dupSkipped); }}>{s.dupSame}</button>
+            <button type="button" className="btn ghost" disabled={busy} onClick={() => record(null, true)}>{s.dupNew}</button>
+          </div>
+        </div>
+      )}
+      {err && <p className="err">{err}</p>}
+      <button className={`btn big ${action === "hePaidMe" ? "owe" : "paid"}`} disabled={busy || panel?.kind === "dup"}>
+        {s.recordIt}
+      </button>
+    </form>
+  );
+
+  if (quick) {
+    return (
+      <Sheet title={f.name} onClose={onClose} lead={<Avatar name={f.name} id={phone} size={48} />}>
+        {f.balance !== 0 && (
+          <p className="muted quick-bal">
+            {f.balance > 0 ? s.owesMe(f.name) : s.iOweThem(f.name)} <b className={`num ${cls}`}>{jod(Math.abs(f.balance))}</b>
+          </p>
+        )}
+        {entryForm}
+      </Sheet>
+    );
+  }
 
   return (
     <Sheet title={f.name} onClose={onClose} lead={<Avatar name={f.name} id={phone} size={48} />}>
@@ -254,42 +310,7 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
           <IconTile icon={<FileText />} label={s.statementShort} expanded={panel?.kind === "share"} onClick={() => setPanel(panel?.kind === "share" ? null : { kind: "share" })} />
         </div>
       )}
-      {showForm && <form onSubmit={record} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <div className="seg two" role="group" aria-label={s.newDebt}>
-          {ACTIONS.map((a) => (
-            <button type="button" key={a.id} aria-pressed={action === a.id} onClick={() => setAction(a.id)}>
-              {a.label}<small>{a.hint}</small>
-            </button>
-          ))}
-        </div>
-        <div className="form">
-          <div>
-            <label className="l" htmlFor="amt">{s.amount} ({s.jod})</label>
-            <input id="amt" ref={amountRef} inputMode="decimal" dir="ltr" value={amount} placeholder="0.000"
-              onChange={(e) => { setAmount(e.target.value); if (panel?.kind === "dup") setPanel(null); }} />
-          </div>
-          <div>
-            <label className="l" htmlFor="nt">{s.note}</label>
-            <input id="nt" value={note} onChange={(e) => setNote(e.target.value)} placeholder={s.notePh} maxLength={80} />
-          </div>
-        </div>
-        {panel?.kind === "dup" && (
-          <div className="confirm calm" role="alertdialog" aria-label={s.dupSame}>
-            <span>{s.dupBy(
-              panel.txn.createdBy === me ? null : panel.txn.createdByName || f.name,
-              jod(panel.txn.amount), panel.txn.note, dateLabel(panel.txn.createdAt, s),
-            )}</span>
-            <div className="actions">
-              <button type="button" className="btn" onClick={() => { setPanel(null); setAmount(""); setNote(""); toast(s.dupSkipped); }}>{s.dupSame}</button>
-              <button type="button" className="btn ghost" disabled={busy} onClick={() => record(null, true)}>{s.dupNew}</button>
-            </div>
-          </div>
-        )}
-        {err && <p className="err">{err}</p>}
-        <button className={`btn big ${action === "hePaidMe" ? "owe" : "paid"}`} disabled={busy || panel?.kind === "dup"}>
-          {s.recordIt}
-        </button>
-      </form>}
+      {showForm && entryForm}
 
       {panel?.kind === "addPhone" && (
         <form className="confirm calm add-phone" onSubmit={addPhone}>

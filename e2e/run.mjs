@@ -125,7 +125,7 @@ for (const [name, phone] of [["أحمد", "0782222222"], ["لينا", "077 333 3
   await sara.locator(".entry.is-paid", { hasText: "شاورما" }).waitFor();
   check(await sara.locator(".entry.is-paid", { hasText: "شاورما" }).locator(".pay-toggle.paid").isVisible(), "one tap turns it into 'تم الدفع'");
   check(await sara.locator(".entry", { hasText: "تكسي" }).getByRole("button", { name: /لم يُدفع/ }).isVisible(), "other items stay open");
-  check((await text(sara, ".big-bal .amt")).includes("١٠"), "the balance only drops by the paid item");
+  check((await text(sara, ".big-bal .amt")).includes("10"), "the balance only drops by the paid item");
   await shot(sara, "friend-paid-item");
   await sara.getByRole("button", { name: "إغلاق" }).click();
 }
@@ -317,12 +317,14 @@ await sara.locator(".gtile", { hasText: "الشلة" }).click();
 await sara.getByRole("button", { name: "إغلاق" }).click();
 await tab(sara, /ملخص الحساب/);
 await shot(sara, "home-after-split");
-// Quick "+": لي عنده / له عندي from the home screen in two taps
+// Quick "+": pick the person, then a small amount form, no "which kind?" step first
 await sara.locator(".fab").click();
-await sara.locator(".qd.neg").click();
+check(!(await sara.locator(".qd").count()), "the debt type is not asked before the person");
 await sara.getByRole("dialog").getByText("أحمد").first().click();
-check(await sara.getByLabel("المبلغ (د.أ)").isVisible(), "the quick button opens the form straight away");
-check(await sara.getByRole("button", { name: /له عندي/ }).getAttribute("aria-pressed") === "true", "with the chosen side already picked");
+check(await sara.getByLabel("المبلغ (د.أ)").isVisible(), "picking the person opens the amount form straight away");
+check(await sara.getByLabel("المبلغ (د.أ)").evaluate((el) => el === document.activeElement), "with the cursor in the amount");
+check(await sara.getByRole("button", { name: /لي عنده/ }).getAttribute("aria-pressed") === "true", "with 'لي عنده' preset");
+check(!(await sara.locator(".entries").count()), "and only the small form, not the whole friend page");
 await sara.getByRole("button", { name: "إغلاق" }).click();
 check(await sara.locator(".open-items").isVisible(), "the summary lists debts not paid yet");
 check(await sara.locator(".hero .net-note").isVisible(), "the summary says its totals are net per person");

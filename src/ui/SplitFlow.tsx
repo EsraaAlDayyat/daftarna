@@ -14,6 +14,7 @@ import { balanceAfter } from "@daftarna/core/friends";
 import { newId, shrinkImage } from "./util";
 import { matchOrders } from "@daftarna/core/match";
 import { useDialect } from "./i18n";
+import { num } from "@daftarna/core/locale";
 
 type Step = "source" | "reading" | "items" | "people" | "assign" | "summary" | "done";
 interface EditItem { id: string; name: string; qty: number; price: string }
@@ -319,7 +320,7 @@ export function SplitFlow({ onClose, onDone, groupId, orderId }: {
             return (
               <div key={i.id} className={`assign${showMissing && !who.length ? " missing" : ""}`}>
                 <div className="assign-head">
-                  <b>{i.name}{i.qty > 1 ? ` ×${i.qty.toLocaleString("ar-JO")}` : ""}</b>
+                  <b>{i.name}{i.qty > 1 ? ` ×${num(i.qty)}` : ""}</b>
                   <span className="num">{jod(i.price)}</span>
                 </div>
                 <div className="people">

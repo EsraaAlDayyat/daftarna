@@ -1,3 +1,4 @@
+import { LOCALE } from "@daftarna/core/locale";
 export const isIos = () =>
   /iphone|ipad|ipod/i.test(navigator.userAgent) ||
   (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -34,8 +35,8 @@ export async function shrinkImage(file: Blob, max = 1600): Promise<Blob> {
 export const newId = () =>
   crypto.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
 
-const dfmt = new Intl.DateTimeFormat("ar-JO", { day: "numeric", month: "short" });
-const dfmtY = new Intl.DateTimeFormat("ar-JO", { day: "numeric", month: "short", year: "numeric" });
+const dfmt = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short" });
+const dfmtY = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric" });
 export function dateLabel(ms: number, t?: { today: string; yesterday: string }): string {
   const d = new Date(ms), now = new Date();
   const days = Math.floor((new Date(now.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 86_400_000);

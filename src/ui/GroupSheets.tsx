@@ -13,6 +13,7 @@ import { groupBalance } from "@daftarna/core/friends";
 import { clearInvite, inviteLink } from "./invite";
 import { dateLabel } from "./util";
 import { useT, type Strings } from "./i18n";
+import { LOCALE } from "@daftarna/core/locale";
 
 /** An amount always with «لك» or «عليك», never the colour alone. */
 function mineText(v: Fils, t: Strings): string {
@@ -103,7 +104,7 @@ export function GroupSheet({ id, onClose, onFriend, onAddMember, onOperation, on
   async function start(kind?: "outing") {
     setStarting(true);
     try {
-      const day = new Date().toLocaleDateString("ar-JO", { weekday: "long" });
+      const day = new Date().toLocaleDateString(LOCALE, { weekday: "long" });
       const o = await backend.createOrder(g!, kind ? t.outingTitle(day) : t.orderTitle(day), kind);
       onOrder(o.id);
     } catch { toast(t.tryAgain); setStarting(false); }

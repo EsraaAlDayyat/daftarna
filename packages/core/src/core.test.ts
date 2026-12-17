@@ -22,9 +22,9 @@ describe("money (fils)", () => {
     expect(parseJod("abc")).toBeNull();
   });
   it("formats with three decimals, or whole dinars", () => {
-    expect(formatJod(12000)).toBe("١٢");
-    expect(formatJod(3500)).toBe("٣٫٥٠٠");
-    expect(formatJod(-4250)).toBe("٤٫٢٥٠");
+    expect(formatJod(12000)).toBe("12");
+    expect(formatJod(3500)).toBe("3.500");
+    expect(formatJod(-4250)).toBe("4.250");
     expect(formatJodLatin(4250)).toBe("4.250");
     expect(formatJodLatin(10000)).toBe("10");
   });
@@ -168,5 +168,16 @@ describe("comment notifications", () => {
     expect(commentText("أحمد", "دفعتلك نصها", "تكسي")).toBe("💬 أحمد على «تكسي»: دفعتلك نصها");
     expect(commentText("أحمد", "تمام", "")).toBe("💬 أحمد: تمام");
     expect(commentText("أحمد", "x".repeat(200), "").length).toBeLessThan(140);
+  });
+});
+
+describe("Western digits everywhere (Esraa's decision)", () => {
+  it("formats money, counts and dates with 0-9, never Arabic-Indic digits", async () => {
+    const { num, LOCALE } = await import("./locale");
+    expect(formatJod(1234500)).toBe("1,234.500");
+    expect(num(1250)).toBe("1,250");
+    const day = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "long", year: "numeric" }).format(new Date(2026, 11, 17));
+    expect(day).toMatch(/^17 .+ 2026$/);
+    expect(`${formatJod(85750)} ${num(3)} ${day}`).not.toMatch(/[٠-٩]/);
   });
 });
