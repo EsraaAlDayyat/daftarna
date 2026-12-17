@@ -87,6 +87,8 @@ check(await sara.locator(".welcome").isVisible(), "a new user sees the 3-step we
 check(true, "sign-in flow");
 
 // ───────── Add friends and a manual entry ─────────
+// The two sides of a debt in the entry form: «لي» (they owe me) and «عليّ» (I owe them)
+const side = (p, mine) => p.getByRole("group", { name: "دين جديد" }).getByRole("button", { name: mine ? /^لي/ : /^عليّ/ });
 const tab = (p, name) => p.getByRole("navigation").getByRole("button", { name }).click();
 await tab(sara, /جهات الاتصال/);
 for (const [name, phone] of [["أحمد", "0782222222"], ["لينا", "077 333 3333"]]) {
@@ -98,26 +100,26 @@ for (const [name, phone] of [["أحمد", "0782222222"], ["لينا", "077 333 3
   await sara.getByRole("dialog").getByRole("heading", { name }).waitFor();
   if (name === "لينا") break;
 
-  await sara.getByRole("button", { name: /لي عنده/ }).click();
+  await side(sara, true).click();
   await sara.getByLabel("المبلغ (د.أ)").fill("10");
-  await sara.getByLabel("البيان").fill("تكسي");
+  await sara.getByLabel("على شو؟").fill("تكسي");
   await sara.getByRole("button", { name: "تسجيل", exact: true }).click();
-  await sara.getByText("ليس لديه التطبيق. هل تريد إبلاغه؟").waitFor();
+  await sara.getByText("التطبيق مش عند أحمد. تبعت رسالة لـأحمد؟").waitFor();
   const href = await sara.getByRole("dialog").getByRole("link", { name: "إرسال عبر واتساب" }).getAttribute("href");
   check(href.startsWith("https://wa.me/962782222222?text="), "WhatsApp link uses the international number", `bad WhatsApp link: ${href}`);
   await shot(sara, "friend-after-entry");
   await sara.getByRole("button", { name: "حسنًا" }).click();
   await sara.getByRole("button", { name: /💬 إضافة تعليق/ }).first().click();
-  await sara.getByLabel(/اكتب تعليق/).fill("رجّعهم الخميس 🙏");
+  await sara.getByRole("textbox", { name: /اكتب تعليق/ }).fill("رجّعهم الخميس 🙏");
   await sara.getByRole("button", { name: "إرسال", exact: true }).click();
   await sara.locator(".bubble.mine", { hasText: "رجّعهم الخميس" }).waitFor();
   await shot(sara, "comment");
   check(true, "can comment on an entry");
 
   // "تم الدفع" next to one item: only that item is marked paid
-  await sara.getByRole("button", { name: /لي عنده/ }).click();
+  await side(sara, true).click();
   await sara.getByLabel("المبلغ (د.أ)").fill("4");
-  await sara.getByLabel("البيان").fill("شاورما");
+  await sara.getByLabel("على شو؟").fill("شاورما");
   await sara.getByRole("button", { name: "تسجيل", exact: true }).click();
   await sara.getByRole("button", { name: "حسنًا" }).click();
   check(await sara.locator(".entry", { hasText: "شاورما" }).locator(".pay-toggle:not(.paid)").isVisible(), "each debt shows a 'لم يُدفع' icon");
@@ -136,8 +138,8 @@ check(friendRow.includes("078 222 2222"), "contacts list shows Ahmad's number", 
 check((await sara.locator(".frow:has-text('لينا')").count()) === 1, "friends tab lists Lina too");
 await tab(sara, /ملخص الحساب/);
 const ahmadRow = await text(sara, ".acc.in .row:has-text('أحمد') .bal");
-check(ahmadRow.includes("١٠ د.أ"), "Ahmad is under 'owed to me' with his amount", `Ahmad's row: ${ahmadRow}`);
-check((await text(sara, ".acc.in .acc-sum")).includes("١٠"), "total owed to me");
+check(ahmadRow.includes("10 د.أ"), "Ahmad is under 'owed to me' with his amount", `Ahmad's row: ${ahmadRow}`);
+check((await text(sara, ".acc.in .acc-sum")).includes("10"), "total owed to me");
 const openAmt = await text(sara, ".open-items .oi-row:has-text('تكسي') .num");
 check(openAmt.startsWith("لك "), "open debts say 'لك' next to the amount, not colour alone", `open debt amount: ${openAmt}`);
 await tab(sara, /مجموعاتي/);
@@ -177,7 +179,7 @@ await sara.getByRole("heading", { name: "الأصناف" }).waitFor();
 await shot(sara, "split-items");
 await noHorizontalScroll(sara, "split items");
 const total = await text(sara, ".sumline.total");
-check(total.includes("٣٢٫٨٥٧"), "sample receipt total is 32.857", `total: ${total}`);
+check(total.includes("32.857"), "sample receipt total is 32.857", `total: ${total}`);
 
 await sara.getByLabel("سعر حمص بيروتي").fill("2");
 check(await sara.locator(".warn").isVisible(), "warns when items don't add up to the printed total");
@@ -249,7 +251,7 @@ await sara.getByRole("button", { name: "تأكيد وتسجيل" }).click();
 await sara.getByRole("button", { name: "عرض ملخص الحساب" }).click();
 await tab(sara, /مجموعاتي/);
 await sara.locator(".gtile", { hasText: "الشلة" }).click();
-check((await sara.getByRole("dialog").locator(".orders .row").count()) === 0, "the order closes once its bill is recorded");
+check(/مقسّمة/.test(await sara.getByRole("dialog").locator(".orders .row", { hasText: "طلب الخميس" }).innerText()), "the order shows it's split once its bill is recorded");
 
 // ───────── Outing: everyone writes what they paid, split equally among those who came ─────────
 await shot(sara, "group-foot");
@@ -259,7 +261,7 @@ await sara.getByRole("button", { name: /دفع أكثر من شخص/ }).click();
 await sara.getByLabel("اسم الطلعة").fill("مزرعة دبين");
 await sara.getByLabel("اسم الطلعة").blur();
 await sara.getByLabel(/ما دفعه أنا/).fill("40 مزرعة + 20 لحمة");
-check(await sara.getByText("المجموع: ٦٠").first().isVisible(), "itemized amounts are added up as you type");
+check(await sara.getByText("المجموع: 60").first().isVisible(), "itemized amounts are added up as you type");
 await sara.getByLabel("ما دفعه أحمد").fill("30");
 await sara.getByLabel("ما دفعه أحمد").blur();
 await sara.locator(".paid-line", { hasText: "لينا" }).getByRole("button", { name: "لم يحضر" }).click();
@@ -269,8 +271,11 @@ await shot(sara, "outing");
 await sara.getByRole("button", { name: /احسب الطلعة/ }).click();
 check((await sara.locator(".outing-row input:checked").count()) === 2, "only people who wrote an amount start as present");
 const ahmadRel = await sara.locator(".outing-row", { hasText: "أحمد" }).locator(".rel").innerText();
-check(/يدفع لك ١٥/.test(ahmadRel), "90 split on two: Ahmad owes me 15", ahmadRel);
-check(/لك ١٥/.test(await sara.locator(".my-outing").innerText()), "my own share card shows I get 15 back");
+check(/لك 15/.test(ahmadRel), "90 split on two: Ahmad owes me 15", ahmadRel);
+{
+  const mine = (await sara.locator(".my-outing").innerText()).replace(/[\u200e\u200f\u2066-\u2069\u00a0]/g, " ");
+  check(/لك\s+15 د\.أ/.test(mine), "my own share card shows I get 15 back", `my share card: ${mine}`);
+}
 check(await sara.getByRole("heading", { name: "احسب الطلعة" }).isVisible(), "calc step is open");
 await shot(sara, "outing-calc");
 await sara.getByRole("button", { name: "اعتماد الحسبة" }).click();
@@ -280,7 +285,7 @@ check((await sara.locator(".share-row a").first().getAttribute("href")).includes
 await sara.getByRole("button", { name: "عرض ملخص الحساب" }).click();
 await sara.getByRole("dialog", { name: "الشلة" }).waitFor();
 await sara.waitForTimeout(300);
-check((await sara.getByRole("dialog").locator(".orders .row").count()) === 0, "the outing closes once it's calculated");
+check(/مقسّمة/.test(await sara.getByRole("dialog").locator(".orders .row", { hasText: "مزرعة دبين" }).innerText()), "the outing shows it's split once it's calculated");
 
 // ───────── Group gift: one payer, the recipient doesn't contribute ─────────
 await sara.getByRole("button", { name: "إضافة عملية" }).click();
@@ -297,13 +302,13 @@ check((await sara.locator(".pchip", { hasText: "لينا" }).count()) === 0, "th
 await sara.getByRole("button", { name: "تحديد الكل" }).click();
 await shot(sara, "gift-people");
 await sara.getByRole("button", { name: "التالي", exact: true }).click();
-check(await sara.getByText(/فرق التقريب: ١ فلس/).isVisible(), "shows the 1 fils rounding difference");
+check(await sara.getByText(/فرق التقريب: فلس واحد/).isVisible(), "shows the 1 fils rounding difference");
 await sara.getByRole("button", { name: /تحديد مبلغ لكل شخص/ }).click();
 await sara.getByLabel("حصة أحمد").fill("4");
 check(await sara.locator(".warn", { hasText: "بقي" }).isVisible(), "custom amounts must add up to the total");
 await sara.getByLabel("حصة أنا").fill("6.001");
 await sara.getByRole("button", { name: "مراجعة العملية" }).click();
-check(/لك ٤ د\.أ/.test(await sara.locator(".my-outing").innerText()), "review shows how my balance changes");
+check(/لك 4 د\.أ/.test(await sara.locator(".my-outing").innerText()), "review shows how my balance changes");
 check(await sara.getByText(/الهدية إلى: لينا/).isVisible(), "review names the recipient");
 await shot(sara, "gift-review");
 await sara.getByRole("button", { name: "حفظ العملية" }).click();
@@ -323,7 +328,7 @@ check(!(await sara.locator(".qd").count()), "the debt type is not asked before t
 await sara.getByRole("dialog").getByText("أحمد").first().click();
 check(await sara.getByLabel("المبلغ (د.أ)").isVisible(), "picking the person opens the amount form straight away");
 check(await sara.getByLabel("المبلغ (د.أ)").evaluate((el) => el === document.activeElement), "with the cursor in the amount");
-check(await sara.getByRole("button", { name: /لي عنده/ }).getAttribute("aria-pressed") === "true", "with 'لي عنده' preset");
+check(await side(sara, true).getAttribute("aria-pressed") === "true", "with «لي» preset");
 check(!(await sara.locator(".entries").count()), "and only the small form, not the whole friend page");
 await sara.getByRole("button", { name: "إغلاق" }).click();
 check(await sara.locator(".open-items").isVisible(), "the summary lists debts not paid yet");
@@ -349,17 +354,17 @@ await sara.locator(".frow", { hasText: "خالد" }).waitFor();
 check(await sara.locator(".frow", { hasText: "خالد" }).getByText("بدون رقم").isVisible(), "a friend can be added with a name only");
 await sara.locator(".frow", { hasText: "خالد" }).locator(".frow-hit").click({ force: true });
 await sara.getByLabel("المبلغ (د.أ)").fill("3");
-await sara.getByLabel("البيان").fill("قهوة");
+await sara.getByLabel("على شو؟").fill("قهوة");
 await sara.getByRole("button", { name: "تسجيل", exact: true }).click();
 await sara.locator(".entry", { hasText: "قهوة" }).waitFor();
 check((await sara.getByRole("button", { name: "حسنًا" }).count()) === 0, "no message offer for a name-only friend");
-check((await text(sara, ".big-bal .amt")).includes("٣"), "debts work with a name-only friend");
+check((await text(sara, ".big-bal .amt")).includes("3"), "debts work with a name-only friend");
 // Later, give him a number: his open debts move to it
 await sara.getByRole("button", { name: /إضافة رقم/ }).click();
 await sara.getByLabel("رقم الهاتف").last().fill("0796666666");
 await sara.getByRole("button", { name: "إضافة الرقم ونقل الديون" }).click();
 await sara.getByText("079 666 6666").first().waitFor();
-check((await text(sara, ".big-bal .amt")).includes("٣"), "the debt moved to his number");
+check((await text(sara, ".big-bal .amt")).includes("3"), "the debt moved to his number");
 check(await sara.locator(".entry", { hasText: "قهوة" }).first().isVisible(), "with the same note");
 await sara.getByRole("button", { name: "إغلاق" }).click();
 check((await sara.locator(".frow", { hasText: "خالد" }).count()) === 1, "he shows once, under his number");
@@ -425,7 +430,7 @@ check((await popup.title()).includes("كشف حساب"), "the PDF statement open
 await popup.close();
 await ahmad.getByRole("button", { name: /💬 تعليق/ }).first().click();
 check(await ahmad.locator(".bubble", { hasText: "رجّعهم الخميس" }).isVisible(), "the other side sees the comment");
-await ahmad.getByLabel(/اكتب تعليق/).fill("أكيد");
+await ahmad.getByRole("textbox", { name: /اكتب تعليق/ }).fill("أكيد");
 await ahmad.getByRole("button", { name: "إرسال", exact: true }).click();
 await ahmad.locator(".bubble.mine", { hasText: "أكيد" }).waitFor();
 await ahmad.getByRole("button", { name: "تسوية", exact: true }).click();
