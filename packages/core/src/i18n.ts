@@ -444,6 +444,8 @@ const jo = {
   opRecipientHint: "صاحب الهدية لا يدفع منها، ولن يُضاف إلى المشتركين.",
   opRecipientOther: "أو شخص ليس في القائمة",
   opFromContacts: "اختر من جهات الاتصال",
+  opAddFromContacts: "أضف شخصًا من جهات الاتصال",
+  contactNoPhone: (n: string) => `لا يوجد رقم أردني محفوظ لـ${n}.`,
   opRecipientOtherPh: "اكتب الاسم",
   opRecipientIsMember: (n: string) => `تقصد ${n} من المجموعة؟`,
   opWhoShares: "مين مشترك في الدفع؟",
