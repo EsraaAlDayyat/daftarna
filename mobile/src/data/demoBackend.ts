@@ -1,7 +1,8 @@
 // Demo backend for the browser preview (`npx expo start --web`): no Firebase, sample data,
 // kept in the browser's localStorage. Sign in with any Jordanian number and the code 123456.
 // The phone app never loads this file (see nativeBackend.web.ts).
-import type { Contact, Group, Order, PushState, TxnComment } from "@daftarna/core/backend";
+import type { BudgetData, Contact, Group, Order, PushState, TxnComment } from "@daftarna/core/backend";
+import type { Budget, Category, Salary, Spend } from "@daftarna/core/budget";
 import { makeTxn, type NewTxn, type Txn } from "@daftarna/core/ledger";
 import type { Phone } from "@daftarna/core/phone";
 import type { RawReceipt } from "@daftarna/core/receipt";
@@ -15,10 +16,12 @@ interface Store {
   txns: Txn[];
   groups: Group[];
   orders?: Order[];
+  budgets?: Budget[];
+  budgetData?: Record<string, BudgetData>;
 }
 
-// v2: the demo gift is no longer inside the group, so older saved demos start over
-const KEY = "daftarna-mobile-demo-v2";
+// v3: adds the sample budget. v2: the demo gift is no longer inside the group, so older saved demos start over
+const KEY = "daftarna-mobile-demo-v3";
 export const DEMO_CODE = "123456";
 const DAY = 86_400_000;
 
@@ -60,6 +63,36 @@ export function seed(store: Store, me: Phone, myName: string) {
     mk({ creditor: me, debtor: OMAR, amount: 20000, kind: "paidFor", note: "تذاكر الحفلة", createdBy: me, createdByName: myName }, 45),
     mk({ creditor: me, debtor: LOCAL, amount: 2500, kind: "lend", note: "قهوة", createdBy: me, createdByName: myName }, 1),
   ];
+  // A shared household budget with two salaries, as in docs/screens/BudgetHome.png
+  const b: Budget = { id: uid(), name: "ميزانية البيت", members: [me, AHMAD], names: { [me]: myName, [AHMAD]: "أحمد" }, owner: me, createdAt: now - 40 * DAY };
+  const mine: Salary = { id: uid(), name: `راتب ${myName}`, owner: me, amount: 650_000, payDay: 1, rollToSavings: true, createdAt: now - 40 * DAY };
+  const his: Salary = { id: uid(), name: "راتب أحمد", owner: AHMAD, amount: 500_000, payDay: 25, rollToSavings: false, createdAt: now - 39 * DAY };
+  const c = (salaryId: string, name: string, amount: number, kind: Category["kind"], order: number): Category => ({ id: uid(), salaryId, name, amount, kind, order });
+  const cats = [
+    c(mine.id, "إيجار", 250_000, "fixed", 0), c(mine.id, "بقالة", 120_000, "variable", 1),
+    c(mine.id, "كهرباء وماء", 50_000, "fixed", 2), c(mine.id, "توفير", 0, "savings", 3),
+    c(his.id, "أقساط", 200_000, "fixed", 0), c(his.id, "مشاوير", 80_000, "variable", 1),
+    c(his.id, "مواصلات", 60_000, "variable", 2), c(his.id, "قهوة", 30_000, "variable", 3),
+  ];
+  const [rent, grocery, power, , loan, outings, transport, coffee] = cats;
+  const sp = (cat: Category, amount: number, note: string, daysAgo: number, by: Phone = me): Spend =>
+    ({ id: uid(), categoryId: cat.id, amount, note, by, byName: by === me ? myName : "أحمد", at: now - daysAgo * DAY });
+  const today = new Date(now).getDate() - 1; // never before the 1st of this month
+  const d = (n: number) => Math.min(n, today);
+  store.budgets = [b];
+  store.budgetData = {
+    [b.id]: {
+      salaries: [mine, his],
+      categories: cats,
+      spends: [
+        sp(rent, 250_000, "", d(14)), sp(power, 10_000, "", d(9)), sp(grocery, 52_500, "كارفور", d(6)),
+        sp(loan, 200_000, "", d(12), AHMAD), sp(outings, 30_000, "سينما", d(1)), sp(outings, 25_000, "مطعم الجمعة", d(5), AHMAD),
+        sp(outings, 18_000, "بنزين مشوار البحر", d(7), AHMAD), sp(outings, 12_000, "كنافة", d(9)),
+        sp(transport, 38_000, "", d(3), AHMAD), sp(coffee, 2_500, "", d(0)), sp(coffee, 15_000, "", d(4), AHMAD),
+      ],
+      moves: [],
+    },
+  };
   // An open order in the group, half filled in
   store.orders = [{
     id: uid(), groupId: store.groups[0].id, title: "طلب الخميس", lines: { [AHMAD]: "شاورما وبيبسي", [LINA]: "فتوش" },
@@ -79,6 +112,16 @@ export function createDemoBackend(): NativeBackend {
   const unsupported = async (): Promise<never> => { throw new Error("demo-unsupported"); };
   const group = (id: string) => { const g = store.groups.find((x) => x.id === id); if (!g) throw new Error("not-found"); return g; };
   const order = (id: string) => { const o = store.orders?.find((x) => x.id === id); if (!o) throw new Error("not-found"); return o; };
+  const budget = (id: string) => { const b = store.budgets?.find((x) => x.id === id); if (!b) throw new Error("not-found"); return b; };
+  const bdata = (id: string) => { budget(id); return ((store.budgetData ??= {})[id] ??= { salaries: [], categories: [], spends: [], moves: [] }); };
+  const category = (id: string, cid: string) => { const c = bdata(id).categories.find((x) => x.id === cid); if (!c) throw new Error("not-found"); return c; };
+  /** As the security rules say: only the salary's owner changes it and its categories. */
+  const ownSalary = (id: string, sid: string) => {
+    const s = bdata(id).salaries.find((x) => x.id === sid);
+    if (!s) throw new Error("not-found");
+    if (s.owner !== me()) throw new Error("permission-denied");
+    return s;
+  };
   const addMember = (id: string, phone: Phone, name: string) => {
     const g = group(id);
     if (!g.members.includes(phone)) g.members = [...g.members, phone];
@@ -174,6 +217,99 @@ export function createDemoBackend(): NativeBackend {
       store.txns.push(...made);
       save();
       return made;
+    },
+
+    watchBudgets: (cb) => sub(() => cb(store.me ? (store.budgets ?? []).filter((x) => x.members.includes(store.me!)).map((x) => ({ ...x })) : [])),
+    watchBudget: (id, cb) => sub(() => {
+      const d = store.budgetData?.[id];
+      cb(d ? { salaries: [...d.salaries], categories: [...d.categories], spends: [...d.spends], moves: [...d.moves] } : { salaries: [], categories: [], spends: [], moves: [] });
+    }),
+    async createBudget(name) {
+      const p = me();
+      const b: Budget = { id: uid(), name, members: [p], names: { [p]: store.users[p] ?? "" }, owner: p, createdAt: Date.now() };
+      (store.budgets ??= []).push(b);
+      (store.budgetData ??= {})[b.id] = { salaries: [], categories: [], spends: [], moves: [] };
+      save();
+      return b;
+    },
+    async addBudgetMember(id, c) {
+      const b = budget(id);
+      if (b.owner !== me()) throw new Error("permission-denied");
+      if (!b.members.includes(c.phone)) b.members = [...b.members, c.phone];
+      b.names = { ...b.names, [c.phone]: c.name };
+      save();
+    },
+    async removeBudgetMember(id, phone) {
+      const b = budget(id);
+      if (b.owner !== me()) throw new Error("permission-denied");
+      b.members = b.members.filter((x) => x !== phone);
+      save();
+    },
+    async leaveBudget(id) {
+      const b = budget(id);
+      b.members = b.members.filter((x) => x !== me());
+      save();
+    },
+    async addSalary(id, x) {
+      const s: Salary = { ...x, id: uid(), owner: me(), createdAt: Date.now() };
+      bdata(id).salaries.push(s);
+      save();
+      return s;
+    },
+    async updateSalary(id, sid, patch) {
+      const s = ownSalary(id, sid);
+      Object.assign(s, patch);
+      save();
+    },
+    async deleteSalary(id, sid) {
+      ownSalary(id, sid);
+      const d = bdata(id);
+      d.salaries = d.salaries.filter((x) => x.id !== sid);
+      d.categories = d.categories.filter((x) => x.salaryId !== sid);
+      save();
+    },
+    async addCategory(id, c) {
+      ownSalary(id, c.salaryId);
+      const x: Category = { ...c, id: uid() };
+      bdata(id).categories.push(x);
+      save();
+      return x;
+    },
+    async updateCategory(id, cid, patch) {
+      const c = category(id, cid);
+      ownSalary(id, c.salaryId);
+      Object.assign(c, patch);
+      save();
+    },
+    async deleteCategory(id, cid) {
+      ownSalary(id, category(id, cid).salaryId);
+      const d = bdata(id);
+      d.categories = d.categories.filter((x) => x.id !== cid);
+      save();
+    },
+    async addSpend(id, x, debt) {
+      const p = me();
+      let link = {};
+      if (debt) {
+        const t = makeTxn(debt, uid());
+        store.txns.push(t);
+        link = { debtTxnId: t.id, debtAmount: t.amount };
+      }
+      const s: Spend = { ...x, ...link, id: uid(), by: p, byName: store.users[p] ?? "" };
+      bdata(id).spends.push(s);
+      save();
+      return s;
+    },
+    async deleteSpend(id, sid) {
+      const d = bdata(id);
+      if (d.spends.find((x) => x.id === sid)?.by !== me()) throw new Error("permission-denied");
+      d.spends = d.spends.filter((x) => x.id !== sid);
+      save();
+    },
+    async addMove(id, mv) {
+      ownSalary(id, category(id, mv.to).salaryId);
+      bdata(id).moves.push({ ...mv, id: uid(), by: me() });
+      save();
     },
 
     readReceipt: (): Promise<RawReceipt> => unsupported(),

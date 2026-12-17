@@ -1,5 +1,7 @@
 // Live data for the signed-in user, shared by every screen (the mobile twin of the web's AppContext).
-import type { Contact, Group, Order } from "@daftarna/core/backend";
+import type { BudgetData, Contact, Group, Order } from "@daftarna/core/backend";
+import { repaidLookup, type Budget } from "@daftarna/core/budget";
+import type { Fils } from "@daftarna/core/money";
 import { buildFriends, type Friend } from "@daftarna/core/friends";
 import { STRINGS, type Strings } from "@daftarna/core/i18n";
 import type { Txn } from "@daftarna/core/ledger";
@@ -26,6 +28,15 @@ export interface AppData {
   /** true = has the app, false = doesn't, null = not known yet. */
   registered: (p: Phone) => boolean | null;
   toast: (text: string) => void;
+  /** Budgets I'm a member of (usually one: the household's). */
+  budgets: Budget[];
+  /** The budget on screen: the one I picked, else the oldest. */
+  budget: Budget | null;
+  setBudgetId: (id: string) => void;
+  /** Its salaries, categories, spends and moves; null while loading. */
+  budgetData: BudgetData | null;
+  /** How much of a debt made from a spend has been paid back (gives it back to the category). */
+  repaid: (txnId: string) => Fils;
 }
 
 const Ctx = createContext<AppData | null>(null);
@@ -44,6 +55,9 @@ export function AppDataProvider({ backend, me, myName, myCliq, children }: {
   const [groups, setGroups] = useState<Group[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [reg, setReg] = useState<Record<Phone, boolean>>({});
+  const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [budgetId, setBudgetId] = useState<string | null>(null);
+  const [budgetData, setBudgetData] = useState<{ id: string; data: BudgetData } | null>(null);
   const [toastText, setToastText] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -52,10 +66,22 @@ export function AppDataProvider({ backend, me, myName, myCliq, children }: {
     const b = backend.watchTxns(setTxns);
     const c = backend.watchGroups(setGroups);
     const d = backend.watchOrders(setOrders);
-    return () => { a(); b(); c(); d(); };
+    const e = backend.watchBudgets(setBudgets);
+    return () => { a(); b(); c(); d(); e(); };
   }, [backend, me]);
 
+  const budget = useMemo(() => {
+    const sorted = [...budgets].sort((x, y) => x.createdAt - y.createdAt);
+    return sorted.find((x) => x.id === budgetId) ?? sorted[0] ?? null;
+  }, [budgets, budgetId]);
+  const activeId = budget?.id ?? null;
+  useEffect(() => {
+    if (!activeId) return;
+    return backend.watchBudget(activeId, (data) => setBudgetData({ id: activeId, data }));
+  }, [backend, activeId]);
+
   const friends = useMemo(() => buildFriends(me, contacts, txns ?? [], groups), [me, contacts, txns, groups]);
+  const repaid = useMemo(() => repaidLookup(friends.map((f) => f.txns)), [friends]);
 
   // Who has the app: decides whether a reminder goes by WhatsApp or they already get a notification
   const asked = useRef(new Set<Phone>());
@@ -82,7 +108,10 @@ export function AppDataProvider({ backend, me, myName, myCliq, children }: {
     ready: txns !== null,
     registered: (p) => (isLocalId(p) ? false : p in reg ? reg[p] : null),
     toast,
-  }), [backend, me, myName, myCliq, contacts, txns, groups, orders, friends, reg, toast]);
+    budgets, budget, setBudgetId,
+    budgetData: budgetData && budgetData.id === activeId ? budgetData.data : null,
+    repaid,
+  }), [backend, me, myName, myCliq, contacts, txns, groups, orders, friends, reg, toast, budgets, budget, budgetData, activeId, repaid]);
 
   return (
     <Ctx.Provider value={value}>

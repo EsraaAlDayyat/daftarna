@@ -17,6 +17,8 @@ export default function TabsLayout() {
     }}>
       <Tabs.Screen name="index" options={{ title: t.tabHome, tabBarIcon: ({ color }) => <Icon name="home" color={String(color)} /> }} />
       <Tabs.Screen name="groups" options={{ title: t.groupsTab, tabBarIcon: ({ color }) => <Icon name="grid" color={String(color)} /> }} />
+      {/* SPEC: الميزانية sits between المجموعات and الأصدقاء */}
+      <Tabs.Screen name="budget" options={{ title: t.budgetTab, tabBarIcon: ({ color }) => <Icon name="credit-card" color={String(color)} /> }} />
       <Tabs.Screen name="friends" options={{ title: t.friendsTitle, tabBarIcon: ({ color }) => <Icon name="users" color={String(color)} /> }} />
     </Tabs>
   );

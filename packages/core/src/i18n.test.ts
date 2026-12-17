@@ -24,3 +24,13 @@ describe("dayStamp", () => {
     expect(STRINGS.jo.orderTitle(dayStamp(new Date(2026, 0, 2)))).toBe("طلب الجمعة 2/1");
   });
 });
+
+describe("budget words", () => {
+  const t = STRINGS.jo;
+  it("counts days and spends with the right form", () => {
+    expect(t.budgetMonthLine(new Date(2026, 11, 17).getTime(), 14)).toBe("كانون الأول · باقي 14 يومًا");
+    expect(t.budgetMonthLine(new Date(2026, 11, 29).getTime(), 2)).toContain("باقي يومان");
+    expect(t.budgetMonthLine(new Date(2026, 11, 31).getTime(), 0)).toContain("آخر يوم");
+    expect([1, 4, 12].map(t.spendsCount)).toEqual(["مصروف واحد", "4 مصاريف", "12 مصروفًا"]);
+  });
+});
