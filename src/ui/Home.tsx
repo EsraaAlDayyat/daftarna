@@ -3,9 +3,8 @@ import { jod } from "@daftarna/core/money";
 import type { Phone } from "@daftarna/core/phone";
 import { seedDemo } from "../data/demoBackend";
 import { useApp } from "./AppContext";
-import { Arrow, Contacts, Gear, Logo, People, Plus, Scale } from "./icons";
+import { Contacts, Gear, Logo, People, Plus, Scale } from "./icons";
 import { AccountsTab, FriendsTab, NewDebtSheet } from "./Tabs";
-import { Sheet } from "./Sheet";
 import type { ManualAction } from "@daftarna/core/ledger";
 import { FriendSheet } from "./FriendSheet";
 import { AddFriendSheet } from "./AddFriendSheet";
@@ -19,6 +18,7 @@ import { EmptyState } from "./EmptyState";
 import { groupBalance } from "@daftarna/core/friends";
 import { pendingJoin } from "./invite";
 import { useT } from "./i18n";
+import { LOCALE } from "@daftarna/core/locale";
 
 type Open =
   | { kind: "friend"; phone: Phone; back?: Open; action?: ManualAction }
@@ -82,10 +82,10 @@ export function Home() {
             <h2>{t.firstRunTitle}</h2>
             <p className="muted">{t.welcomeSub}</p>
             <ol>
-              <li><span className="n">١</span><span className="what"><b>{t.welcomeS1}</b><small>{t.welcomeS1Hint}</small></span>
+              <li><span className="n">1</span><span className="what"><b>{t.welcomeS1}</b><small>{t.welcomeS1Hint}</small></span>
                 <button className="btn small" onClick={() => setOpen({ kind: "add" })}>{t.welcomeS1Btn}</button></li>
-              <li className="later"><span className="n">٢</span><span className="what"><b>{t.welcomeS2}</b><small>{t.welcomeS2Hint}</small></span></li>
-              <li><span className="n">٣</span><span className="what"><b>{t.welcomeS3}</b><small>{t.welcomeS3Hint}</small></span>
+              <li className="later"><span className="n">2</span><span className="what"><b>{t.welcomeS2}</b><small>{t.welcomeS2Hint}</small></span></li>
+              <li><span className="n">3</span><span className="what"><b>{t.welcomeS3}</b><small>{t.welcomeS3Hint}</small></span>
                 <button className="btn small soft" onClick={() => setOpen({ kind: "newGroup" })}>{t.welcomeS3Btn}</button></li>
             </ol>
           </section>
@@ -145,24 +145,11 @@ export function Home() {
       </nav>
 
       {open?.kind === "friend" && <FriendSheet key={open.phone} phone={open.phone} startAction={open.action} onClose={back} onOpenFriend={(p) => setOpen({ kind: "friend", phone: p })} />}
-      {open?.kind === "quickDebt" && !open.action && (
-        <Sheet title={t.quickDebtTitle} onClose={back}>
-          <div className="quick-debt">
-            <button className="qd pos" onClick={() => setOpen({ kind: "quickDebt", action: "iLentHim" })}>
-              <span className="qd-ic" aria-hidden="true"><Arrow dir="down-left" /></span>
-              <b>{t.theyOweMeTab}</b><span>{t.theyOweMeHint}</span>
-            </button>
-            <button className="qd neg" onClick={() => setOpen({ kind: "quickDebt", action: "hePaidMe" })}>
-              <span className="qd-ic" aria-hidden="true"><Arrow dir="up-right" /></span>
-              <b>{t.iOweThemTab}</b><span>{t.iOweThemHint}</span>
-            </button>
-          </div>
-        </Sheet>
-      )}
-      {open?.kind === "quickDebt" && open.action && (
-        <NewDebtSheet friends={friends} title={open.action === "iLentHim" ? t.iLentWho : t.hePaidWho} onClose={back}
-          onPick={(p) => setOpen({ kind: "friend", phone: p, action: open.action })}
-          onAdd={() => setOpen({ kind: "add", action: open.action })} />
+      {open?.kind === "quickDebt" && (
+        // "+": pick the person first, then a small amount form opens (side preset, changeable there)
+        <NewDebtSheet friends={friends} title={open.action === "iLentHim" ? t.iLentWho : open.action === "hePaidMe" ? t.hePaidWho : t.withWho} onClose={back}
+          onPick={(p) => setOpen({ kind: "friend", phone: p, action: open.action ?? "iLentHim" })}
+          onAdd={() => setOpen({ kind: "add", action: open.action ?? "iLentHim" })} />
       )}
 
       {!open && (
@@ -197,7 +184,7 @@ export function Home() {
             const g = groups.find((x) => x.id === open.groupId);
             if (!g) return;
             try {
-              const o = await backend.createOrder(g, t.outingTitle(new Date().toLocaleDateString("ar-JO", { weekday: "long" })), "outing");
+              const o = await backend.createOrder(g, t.outingTitle(new Date().toLocaleDateString(LOCALE, { weekday: "long" })), "outing");
               setOpen({ kind: "order", id: o.id, back: open.back });
             } catch { toast(t.tryAgain); }
           }}

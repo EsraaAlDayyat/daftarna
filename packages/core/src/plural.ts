@@ -1,3 +1,4 @@
+import { num } from "./locale";
 // Arabic number agreement (العدد والمعدود), shared by every text that counts something.
 
 /**
@@ -29,10 +30,8 @@ export function pluralKey(n: number): PluralKey {
   return "other";
 }
 
-const arNum = (n: number) => n.toLocaleString("ar-JO");
-
-/** `plural(3, { one: "دين واحد", two: "دينان", few: "{n} ديون", many: "{n} دينًا" })` → «٣ ديون». */
-export function plural(n: number, f: PluralForms, fmt: (n: number) => string = arNum): string {
+/** `plural(3, { one: "دين واحد", two: "دينان", few: "{n} ديون", many: "{n} دينًا" })` → «3 ديون». */
+export function plural(n: number, f: PluralForms, fmt: (n: number) => string = num): string {
   const k = pluralKey(n);
   const form = k === "other" ? (f.other ?? f.many) : f[k];
   return form.replace("{n}", fmt(n));

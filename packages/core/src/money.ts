@@ -1,3 +1,4 @@
+import { LOCALE } from "./locale";
 // All amounts are integer fils: 1 JOD = 1000 fils.
 export type Fils = number;
 
@@ -27,17 +28,17 @@ export function parseJod(input: string | number): Fils | null {
   return neg ? -fils : fils;
 }
 
-const nf3 = new Intl.NumberFormat("ar-JO", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-const nf0 = new Intl.NumberFormat("ar-JO", { maximumFractionDigits: 0 });
+const nf3 = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const nf0 = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
 
-/** Arabic display: "١٢" for whole dinars, otherwise "٤٫٢٥٠". Always unsigned. */
+/** Display: "12" for whole dinars, otherwise "4.250" (Western digits). Always unsigned. */
 export function formatJod(fils: Fils): string {
   const a = Math.abs(Math.trunc(fils));
   if (a % FILS_PER_JOD === 0) return nf0.format(a / FILS_PER_JOD);
   return nf3.format(a / FILS_PER_JOD);
 }
 
-/** "٤٫٢٥٠ د.أ" (amount with the JOD symbol) */
+/** "4.250 د.أ" (amount with the JOD symbol) */
 export const jod = (fils: Fils) => `${formatJod(fils)} د.أ`;
 
 /** Latin digits for messages (WhatsApp, push), which copy more reliably: "4.250" */

@@ -1,9 +1,10 @@
 import { paidStates, reversedIds, signedFor, type Txn } from "@daftarna/core/ledger";
 import { jod } from "@daftarna/core/money";
 import { displayPhone, type Phone } from "@daftarna/core/phone";
+import { LOCALE } from "@daftarna/core/locale";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
-const dfmt = new Intl.DateTimeFormat("ar-JO", { day: "numeric", month: "short", year: "numeric" });
+const dfmt = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric" });
 
 /**
  * A printable statement for one friend. Opens the phone's print screen, where
