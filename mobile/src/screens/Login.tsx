@@ -2,7 +2,7 @@
 import type { PhoneSignIn } from "@daftarna/core/backend";
 import { STRINGS } from "@daftarna/core/i18n";
 import { displayPhone, ltrIsolate, normalizePhone, phoneInputValue } from "@daftarna/core/phone";
-import { sendCodeError } from "@daftarna/core/signInError";
+import { sendCodeError, signInErrorCode } from "@daftarna/core/signInError";
 import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -30,6 +30,8 @@ export function Login({ backend }: { backend: NativeBackend }) {
       pending.current = await backend.startPhoneSignIn(p);
       setPhone(p); setStep("code");
     } catch (e) {
+      // Plain words for the user; the technical code goes to the console only
+      console.error("sendCode failed:", signInErrorCode(e), e);
       setErr(sendCodeError(t, e));
     } finally { setBusy(false); }
   }
