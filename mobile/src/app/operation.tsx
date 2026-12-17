@@ -11,12 +11,12 @@ import {
   myImpact, operationNote, operationShares, operationTxns, validateOperation,
   type OperationInput, type OperationKind, type OperationProblem,
 } from "@daftarna/core/operation";
-import { isLocalId, type Phone } from "@daftarna/core/phone";
+import { isLocalId, normalizePhone, type Phone } from "@daftarna/core/phone";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
-import { canPickContact, pickContactName } from "@/screens/contactPicker";
+import { canPickContact, pickContact, pickContactName } from "@/screens/contactPicker";
 import { SendRow } from "@/screens/SendRow";
 import { Avatar, Button, Chip, ErrorText, Field, Icon, more, Row, Screen, styles as ui, type IconName } from "@/screens/ui";
 import { useApp } from "@/session/AppData";
@@ -94,6 +94,19 @@ export default function Operation() {
   };
 
   function go(next: Step) { setErr(""); setStep(next); }
+  /** Someone who isn't a friend yet: picked from the phone's contacts, saved as a friend, and selected. */
+  async function addFromContacts() {
+    try {
+      const c = await pickContact(true);
+      if (!c) return;
+      const p = c.phones.map((x) => normalizePhone(x)).find((x): x is Phone => !!x);
+      if (!p) { setErr(t.contactNoPhone(c.name)); return; }
+      if (p === me) { setErr(t.thatsYou); return; }
+      if (!friends.some((f) => f.phone === p)) await backend.saveContact({ phone: p, name: c.name.slice(0, 40) });
+      setErr("");
+      setPeople((ps) => (ps.includes(p) ? ps : [...ps, p]));
+    } catch { setErr(t.tryAgain); }
+  }
   async function startOuting() {
     try {
       const day = dayStamp(new Date());
@@ -241,6 +254,7 @@ export default function Operation() {
                 onPress={() => setPeople((ps) => (ps.includes(p) ? ps.filter((x) => x !== p) : [...ps, p]))} />
             ))}
           </View>
+          {!g && canPickContact() && <Button kind="link" label={t.opAddFromContacts} onPress={() => void addFromContacts()} />}
           <Text style={more.note}>
             {op.participants.length ? t.opSelectedCount(op.participants.length) : t.opNoneSelected}
             {!op.participants.includes(payer) && op.participants.length > 0 ? ` · ${t.opPayerNotSharing(shortName(payer))}` : ""}

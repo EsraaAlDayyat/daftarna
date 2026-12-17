@@ -19,7 +19,10 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.daftarna.app"
+      "package": "com.daftarna.app",
+      "blockedPermissions": [
+        "android.permission.WRITE_CONTACTS"
+      ]
     },
     "web": {
       "output": "single",
@@ -53,6 +56,12 @@
             "kotlinVersion": "2.4.0"
           }
         }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "دفترنا يقرأ اسم الشخص الذي تختاره من جهات الاتصال فقط، ليكتبه في العملية."
+        }
       ]
     ],
     "experiments": {
@@ -64,6 +73,12 @@
         "projectId": "69b83238-4a57-42b8-b6cb-08cf90ca52f3"
       }
     },
-    "owner": "esraadayyat"
+    "owner": "esraadayyat",
+    "updates": {
+      "url": "https://u.expo.dev/69b83238-4a57-42b8-b6cb-08cf90ca52f3"
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    }
   }
 }
