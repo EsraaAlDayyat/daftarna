@@ -1,7 +1,7 @@
 // Home (docs/screens/Main.png): net balance, the two one-tap debt buttons, a gentle reminder, my groups.
 import { groupActivity } from "@daftarna/core/activity";
 import { friendTotals, oldestOwedToMe } from "@daftarna/core/friends";
-import { waReminder } from "@daftarna/core/messages";
+import { reminderFor } from "@daftarna/core/messages";
 import { jod } from "@daftarna/core/money";
 import { waLink } from "@daftarna/core/phone";
 import { router } from "expo-router";
@@ -14,7 +14,7 @@ import { useApp } from "@/session/AppData";
 import { colors, startAlign } from "@/theme";
 
 export default function Home() {
-  const { t, me, myName, myCliq, friends, groups, ready, toast, backend, txns } = useApp();
+  const { t, me, myName, myCliq, friends, groups, ready, toast, backend, txns, registered } = useApp();
   // Everything lately, inside groups or not: operations added from home have no group page to show them
   const activity = groupActivity(txns, undefined, me);
   const mineText = (v: number) => (v > 0 ? `${t.owedShort} ${jod(v)}` : v < 0 ? `${t.oweShort} ${jod(-v)}` : t.notForMe);
@@ -25,7 +25,7 @@ export default function Home() {
 
   async function remind() {
     if (!late) return;
-    try { await Linking.openURL(waLink(late.friend.phone, waReminder(late.friend.name, late.friend.balance, "jo", myCliq))); }
+    try { await Linking.openURL(waLink(late.friend.phone, reminderFor(late.friend, me, myName, myCliq, registered(late.friend.phone)))); }
     catch { toast(t.openApp); }
   }
 

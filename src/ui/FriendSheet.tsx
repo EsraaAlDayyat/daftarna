@@ -3,7 +3,7 @@ import { findDuplicateDebt } from "@daftarna/core/activity";
 import {
   isDebtItem, manualTxn, moveToPhone, paidStates, reversalOf, reversedIds, settlementFor, signedFor, type ManualAction, type Txn,
 } from "@daftarna/core/ledger";
-import { waReminder, waStatement, waTxnMessage } from "@daftarna/core/messages";
+import { reminderFor, waStatement, waTxnMessage } from "@daftarna/core/messages";
 import { jod, parseJod } from "@daftarna/core/money";
 import { displayPhone, isLocalId, normalizePhone, smsLink, waLink, type Phone } from "@daftarna/core/phone";
 import { getNotifyVia } from "./notifyPref";
@@ -102,7 +102,7 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
     if (reg === true || local) return; // in-app notification, or a name-only friend with no number
     const via = getNotifyVia();
     if (via === "ask") return; // the panel offers both
-    const msg = waTxnMessage(t, me, f!.name, balanceAfter([...f!.txns, t], me), dialect);
+    const msg = waTxnMessage(t, me, f!.name, balanceAfter([...f!.txns, t], me), dialect, { fromName: myName });
     if (via === "sms") {
       // A hook for the tutorial recorder, which can't open the SMS app
       const hook = (window as unknown as { __daftarnaOpenSms?: (url: string, msg: string) => void }).__daftarnaOpenSms;
@@ -184,7 +184,7 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
   }
 
   const sentMsg = panel?.kind === "sent"
-    ? waTxnMessage(panel.txn, me, f.name, balanceAfter(f.txns.some((x) => x.id === panel.txn.id) ? f.txns : [...f.txns, panel.txn], me), dialect)
+    ? waTxnMessage(panel.txn, me, f.name, balanceAfter(f.txns.some((x) => x.id === panel.txn.id) ? f.txns : [...f.txns, panel.txn], me), dialect, reg === true ? {} : { fromName: myName })
     : "";
   const statement = waStatement(f.txns, me, f.name, myName, dialect);
 
@@ -306,7 +306,7 @@ export function FriendSheet({ phone, onClose, onOpenFriend, startAction }: {
         <div className="tiles">
           <IconTile primary icon={<Plus />} label={s.newDebtBtn} expanded={showForm} onClick={() => setShowForm(!showForm)} />
           {f.balance !== 0 && <IconTile icon={<Handshake />} label={s.settleShort} onClick={() => setPanel({ kind: "settle" })} />}
-          {f.balance > 0 && !local && <IconTile icon={<Bell />} label={s.remind} href={waLink(phone, waReminder(f.name, f.balance, dialect, myCliq))} />}
+          {f.balance > 0 && !local && <IconTile icon={<Bell />} label={s.remind} href={waLink(phone, reminderFor(f, me, myName, myCliq, reg))} />}
           <IconTile icon={<FileText />} label={s.statementShort} expanded={panel?.kind === "share"} onClick={() => setPanel(panel?.kind === "share" ? null : { kind: "share" })} />
         </div>
       )}

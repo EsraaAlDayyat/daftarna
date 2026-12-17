@@ -1,6 +1,6 @@
 // One friend (docs/screens/Person.png): the balance, quick actions, and each debt with a clear "تم الدفع".
 import { isDebtItem, paidStates, paymentFor, reversalOf, reversedIds, settlementFor, signedFor, type Txn } from "@daftarna/core/ledger";
-import { waReminder } from "@daftarna/core/messages";
+import { reminderFor } from "@daftarna/core/messages";
 import { jod } from "@daftarna/core/money";
 import { displayPhone, isLocalId, ltrIsolate, waLink } from "@daftarna/core/phone";
 import { router, useLocalSearchParams } from "expo-router";
@@ -70,7 +70,7 @@ export default function FriendScreen() {
   }
 
   async function remind() {
-    try { await Linking.openURL(waLink(f!.phone, waReminder(f!.name, f!.balance, "jo", myCliq))); }
+    try { await Linking.openURL(waLink(f!.phone, reminderFor(f!, me, myName, myCliq, registered(f!.phone)))); }
     catch { toast(t.openApp); }
   }
 

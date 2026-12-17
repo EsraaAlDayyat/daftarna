@@ -50,7 +50,7 @@ describe("payment messages", async () => {
     const taxi = at(manualTxn("iLentHim", ME, A, 3500, "تكسي", "سارة"));
     const p = at(paymentFor(taxi, 3500, ME, "سارة"));
     expect(waTxnMessage(p, ME, "أحمد", 0)).toContain("استلمت منك 3.500 د.أ سدادًا لـ«تكسي»");
-    expect(notificationText(p, A, 0)).toBe("سجّل سارة أنك دفعت له 3.500 د.أ، سداد: تكسي. لا يوجد رصيد بينكما ✓");
+    expect(notificationText(p, A, 0)).toBe("سجّل سارة أنك دفعت له 3.500 د.أ، سداد: تكسي. خالصين ✓");
     const owe = at(manualTxn("hePaidMe", ME, A, 2000, "قهوة", "سارة"));
     const q = at(paymentFor(owe, 2000, ME, "سارة"));
     expect(waTxnMessage(q, ME, "أحمد", 0)).toContain("دفعت لك 2 د.أ سدادًا لـ«قهوة»");

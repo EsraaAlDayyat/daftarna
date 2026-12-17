@@ -340,7 +340,7 @@ export function OperationSheet({ groupId, onClose, onBill, onOuting, onDone, onD
               <div className="ledger">
                 {made.map((tx) => {
                   const reg = registered(tx.debtor);
-                  const msg = waTxnMessage(tx, me, shortName(tx.debtor), balanceAfter([...txns.filter((x) => x.parties.includes(tx.debtor) && x.id !== tx.id), tx], me));
+                  const msg = waTxnMessage(tx, me, shortName(tx.debtor), balanceAfter([...txns.filter((x) => x.parties.includes(tx.debtor) && x.id !== tx.id), tx], me), "jo", reg === true ? {} : { fromName: myName });
                   const sms = getNotifyVia() === "sms";
                   return (
                     <div key={tx.id} className="share-row">

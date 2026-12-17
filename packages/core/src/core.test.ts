@@ -111,7 +111,7 @@ describe("message text", () => {
   it("payment notification that settles the balance", () => {
     // Ahmad records that Sara paid him
     const t = mk(manualTxn("hePaidMe", AHMAD, SARA, 10000, "", "أحمد"));
-    expect(notificationText(t, SARA, 0)).toBe("سجّل أحمد أنك دفعت عنه 10 د.أ. لا يوجد رصيد بينكما ✓");
+    expect(notificationText(t, SARA, 0)).toBe("سجّل أحمد أنك دفعت عنه 10 د.أ. خالصين ✓");
   });
 
   it("names the other side when someone outside the pair recorded the share", () => {
@@ -123,10 +123,11 @@ describe("message text", () => {
   it("WhatsApp message and statement", () => {
     const t = mk(manualTxn("iLentHim", SARA, AHMAD, 2500, "تكسي", "سارة"));
     expect(waTxnMessage(t, SARA, "أحمد", 2500)).toBe(
-      "مرحبًا أحمد 👋\nأقرضتك 2.500 د.أ مقابل: تكسي\n👈 إجمالي المستحق عليك: 2.500 د.أ\n\n📒 دفترنا: https://daftarna-99fad.web.app");
+      "مرحبًا أحمد 👋\nأقرضتك 2.500 د.أ مقابل: تكسي\n👈 المجموع اللي عليك: 2.500 د.أ\n\n📒 دفترنا: https://daftarna-99fad.web.app");
     const st = waStatement([t], SARA, "أحمد", "سارة");
-    expect(st).toContain("+2.500 تكسي");
-    expect(st).toContain("👈 إجمالي المستحق عليك: 2.500 د.أ");
+    expect(st).toContain("عليك 2.500 د.أ، تكسي");
+    expect(st).not.toMatch(/[+−]\d/);
+    expect(st).toContain("👈 المجموع اللي عليك: 2.500 د.أ");
     expect(st.endsWith("https://daftarna-99fad.web.app")).toBe(true);
   });
 });
