@@ -662,6 +662,8 @@ const jo = {
   // Category
   categoryOf: (salary: string, amt: string) => `من ${salary} · ${amt} للشهر`,
   spentLbl: "صرفتم",
+  spendFrom: (cat: string) => `صرفت من «${cat}»`,
+  editCategory: "تعديل البند",
   overBy: (x: string) => `تجاوزتم البند بـ ${x}`,
   coverQ: (x: string) => `من وين نغطي الـ ${x}؟`,
   fromFree: "من غير الموزّع",

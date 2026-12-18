@@ -82,6 +82,11 @@ export default function CategoryPage() {
         <Bar share={c.share} state={c.state} />
         {c.left < 0 ? <Text style={[s.status, { color: colors.iOwe }]}>{t.overBy(jod(-c.left))}</Text>
           : <LeftAmount t={t} left={c.left} state={c.state} size={15} />}
+        {/* Take a spend off this category and see what's left (ESRAA: «بدي اطرح منه واشوف كم تبقى») */}
+        <Button icon="minus" label={t.spendFrom(cat.name)}
+          onPress={() => router.push({ pathname: "/budget/spend", params: { categoryId: cat.id } })} />
+        {isOwner && <Button kind="link" label={t.editCategory}
+          onPress={() => router.push({ pathname: "/budget/category-edit", params: { id: cat.id } })} />}
       </Card>
 
       {need > 0 && !leftAlone && (

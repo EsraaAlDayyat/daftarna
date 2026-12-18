@@ -7,7 +7,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
-import { Bar, useNow } from "@/screens/budget";
+import { Bar, LeftAmount, leftText, useNow } from "@/screens/budget";
 import { Button, Card, Chip, ErrorText, Field, Icon, more, Screen, styles as ui } from "@/screens/ui";
 import { useApp } from "@/session/AppData";
 import { colors, startAlign } from "@/theme";
@@ -148,17 +148,18 @@ export default function SalaryPage() {
       <Card style={s.list}>
         {sm.categories.length === 0 && <Text style={ui.muted}>{t.noCategories}</Text>}
         {sm.categories.map((c, i) => (
-          <Pressable key={c.category.id} accessibilityRole="button" accessibilityLabel={`${c.category.name}، ${jod(c.category.amount)}`}
-            onPress={() => router.push(isOwner
-              ? { pathname: "/budget/category-edit", params: { id: c.category.id } }
-              : { pathname: "/budget/category/[id]", params: { id: c.category.id } })}
+          <Pressable key={c.category.id} accessibilityRole="button" accessibilityLabel={`${c.category.name}، ${jod(c.category.amount)}، ${leftText(t, c.left)}`}
+            onPress={() => router.push({ pathname: "/budget/category/[id]", params: { id: c.category.id } })}
             style={({ pressed }) => [s.cat, i > 0 && s.sep, pressed && ui.btnPressed]}>
             <View style={s.num}><Text style={s.numText}>{i + 1}</Text></View>
             <View style={more.grow}>
               <Text style={ui.name} numberOfLines={1}>{c.category.name}</Text>
               <Text style={ui.muted}>{kindLabel(c.category.kind)}</Text>
             </View>
-            <Text style={s.amt}>{jod(c.category.amount)}</Text>
+            <View style={s.amtCol}>
+              <Text style={s.amt}>{jod(c.category.amount)}</Text>
+              <LeftAmount t={t} left={c.left} state={c.state} size={12} />
+            </View>
           </Pressable>
         ))}
         {isOwner && (
@@ -205,6 +206,7 @@ const s = StyleSheet.create({
   sep: { borderTopWidth: 1, borderTopColor: colors.border },
   num: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.owedToMeBg, alignItems: "center", justifyContent: "center" },
   numText: { color: colors.primary, fontWeight: "800", fontSize: 15 },
+  amtCol: { alignItems: "flex-end", gap: 2 },
   amt: { fontSize: 15, fontWeight: "800", color: colors.text, textAlign: startAlign },
   section: { gap: 8 },
   lock: { flexDirection: "row", alignItems: "center", gap: 8 },
