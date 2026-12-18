@@ -1,7 +1,7 @@
 // One salary (docs/screens/BudgetSalary.png): its amount, how much of it is given to categories,
 // the categories in order, suggestions, and "الباقي آخر الشهر يروح للتوفير".
 // Only its owner edits; everyone else in the budget sees it read-only. id "new" adds a salary.
-import { cleanPayDay, monthKey, nextOrder, prevMonth, rolledToSavings, salaryMonth, type CategoryKind } from "@daftarna/core/budget";
+import { allocation, cleanPayDay, monthKey, nextOrder, prevMonth, rolledToSavings, salaryMonth, type CategoryKind } from "@daftarna/core/budget";
 import { filsToInput, jod, parseJod } from "@daftarna/core/money";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -76,6 +76,10 @@ export default function SalaryPage() {
   const sm = salaryMonth(salary, budgetData.categories, budgetData.spends, budgetData.moves, monthKey(now), repaid);
   const last = salaryMonth(salary, budgetData.categories, budgetData.spends, budgetData.moves, prevMonth(monthKey(now)), repaid);
   const rolled = rolledToSavings(last);
+  // The owner sees the amount and day as typed, before "حفظ" (bug: the bar used the saved amount)
+  const shownAmount = isOwner && fils !== null && fils > 0 ? fils : salary.amount;
+  const shownDay = isOwner ? day : salary.payDay;
+  const alloc = allocation(shownAmount, sm.allocated);
   const hasSavings = sm.categories.some((c) => c.category.kind === "savings");
   const ownerName = budget.names[salary.owner] ?? "";
   const kindLabel = (k: CategoryKind) => (k === "fixed" ? t.kindFixed : k === "savings" ? t.kindSavings : t.kindVariable);
@@ -101,8 +105,13 @@ export default function SalaryPage() {
 
   return (
     <Screen title={salary.name} onBack={() => router.back()}
-      foot={isOwner && dirty ? <Button label={t.save} busy={busy} onPress={() => void save()} /> : undefined}>
-      <Text style={ui.muted}>{t.payDayLine(salary.payDay)}</Text>
+      foot={isOwner && dirty ? (
+        <>
+          <Text style={more.note}>{t.unsaved}</Text>
+          <Button label={t.save} busy={busy} onPress={() => void save()} />
+        </>
+      ) : undefined}>
+      <Text style={ui.muted}>{t.payDayLine(shownDay)}</Text>
 
       <Card>
         {isOwner ? (
@@ -116,12 +125,12 @@ export default function SalaryPage() {
             <Text style={s.big}>{jod(salary.amount)}</Text>
           </View>
         )}
-        <Bar share={salary.amount > 0 ? sm.allocated / salary.amount : 1} state={sm.allocated > salary.amount ? "over" : "ok"} />
+        <Bar share={alloc.share} state={alloc.over ? "over" : "ok"} />
         <View style={more.between}>
           <Text style={s.alloc}>{t.allocatedAmt(jod(sm.allocated))}</Text>
-          {sm.allocated > salary.amount
-            ? <Text style={[s.free, { color: colors.iOwe }]}>{t.overAllocated(jod(sm.allocated - salary.amount))}</Text>
-            : <Text style={s.free}>{t.freeAmt(jod(salary.amount - sm.allocated))}</Text>}
+          {alloc.over
+            ? <Text style={[s.free, { color: colors.iOwe }]}>{t.overAllocated(jod(-alloc.free))}</Text>
+            : <Text style={s.free}>{t.freeAmt(jod(alloc.free))}</Text>}
         </View>
         {isOwner && (
           <>

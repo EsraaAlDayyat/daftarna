@@ -703,6 +703,7 @@ const jo = {
   deleteSalary: "حذف الراتب",
   deleteSalaryQ: (name: string) => `حذف «${name}» وبنوده؟ المصاريف المسجّلة تبقى.`,
   salaryMissing: "اكتب مبلغ الراتب",
+  unsaved: "لم يُحفظ بعد. اضغط «حفظ».",
   // Category edit
   categoryName: "اسم البند",
   categoryAmount: "المبلغ الشهري",

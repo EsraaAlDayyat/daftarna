@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeTxn, manualTxn, paymentFor } from "./ledger";
 import {
-  barState, repaidLookup, budgetMonth, categoryMonth, coverMove, coverOptions, daysLeft, monthKey, prevMonth, prevMonthStart,
+  allocation, barState, repaidLookup, budgetMonth, categoryMonth, coverMove, coverOptions, daysLeft, monthKey, prevMonth, prevMonthStart,
   quickSpends, reorder, rolledToSavings, salaryMonth, spendCost,
   type Category, type Move, type Salary, type Spend,
 } from "./budget";
@@ -164,5 +164,13 @@ describe("order", () => {
     const cats = [cat("a1", "a", 0, "variable", 0), cat("a2", "a", 0, "variable", 1), cat("b1", "b", 0, "variable", 0)];
     expect(reorder(cats, "a2", -1)).toEqual([{ id: "a2", order: 0 }, { id: "a1", order: 1 }]);
     expect(reorder(cats, "a1", -1)).toEqual([]);
+  });
+});
+
+describe("salary allocation", () => {
+  it("uses the amount being typed, so 1200 with 845 in categories leaves 355", () => {
+    expect(allocation(1_200_000, 845_000)).toEqual({ free: 355_000, share: 845 / 1200, over: false });
+    expect(allocation(650_000, 845_000)).toEqual({ free: -195_000, share: 1, over: true });
+    expect(allocation(0, 0)).toEqual({ free: 0, share: 0, over: false });
   });
 });
