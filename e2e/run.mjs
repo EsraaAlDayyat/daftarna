@@ -109,7 +109,7 @@ for (const [name, phone] of [["أحمد", "0782222222"], ["لينا", "077 333 3
   check(href.startsWith("https://wa.me/962782222222?text="), "WhatsApp link uses the international number", `bad WhatsApp link: ${href}`);
   await shot(sara, "friend-after-entry");
   await sara.getByRole("button", { name: "حسنًا" }).click();
-  await sara.getByRole("button", { name: /💬 إضافة تعليق/ }).first().click();
+  await sara.getByRole("button", { name: /إضافة تعليق/ }).first().click();
   await sara.getByRole("textbox", { name: /اكتب تعليق/ }).fill("رجّعهم الخميس 🙏");
   await sara.getByRole("button", { name: "إرسال", exact: true }).click();
   await sara.locator(".bubble.mine", { hasText: "رجّعهم الخميس" }).waitFor();
@@ -251,7 +251,7 @@ await sara.getByRole("button", { name: "تأكيد وتسجيل" }).click();
 await sara.getByRole("button", { name: "عرض ملخص الحساب" }).click();
 await tab(sara, /مجموعاتي/);
 await sara.locator(".gtile", { hasText: "الشلة" }).click();
-check(/مقسّمة/.test(await sara.getByRole("dialog").locator(".orders .row", { hasText: "طلب الخميس" }).innerText()), "the order shows it's split once its bill is recorded");
+check(/مقسّمة/.test(await sara.getByRole("dialog").locator(".orders .row", { hasText: /طلب (السبت|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة)/ }).innerText()), "the order shows it's split once its bill is recorded");
 
 // ───────── Outing: everyone writes what they paid, split equally among those who came ─────────
 await shot(sara, "group-foot");
@@ -428,7 +428,7 @@ const [popup] = await Promise.all([ahmad.waitForEvent("popup"), ahmad.getByRole(
 await popup.waitForLoadState();
 check((await popup.title()).includes("كشف حساب"), "the PDF statement opens ready to print");
 await popup.close();
-await ahmad.getByRole("button", { name: /💬 تعليق/ }).first().click();
+await ahmad.getByRole("button", { name: "تعليق واحد", exact: true }).first().click();
 check(await ahmad.locator(".bubble", { hasText: "رجّعهم الخميس" }).isVisible(), "the other side sees the comment");
 await ahmad.getByRole("textbox", { name: /اكتب تعليق/ }).fill("أكيد");
 await ahmad.getByRole("button", { name: "إرسال", exact: true }).click();
