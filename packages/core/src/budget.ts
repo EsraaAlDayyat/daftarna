@@ -321,3 +321,25 @@ export const canEditSalary = (s: Salary, me: Phone) => s.owner === me;
 export function cleanPayDay(n: number): number {
   return Math.min(31, Math.max(1, Math.trunc(n) || 1));
 }
+
+export interface SetupRow {
+  name: string;
+  amount: Fils;
+  kind: CategoryKind;
+}
+
+/**
+ * The one-screen start: the categories picked, cleaned up and in order. Empty names and
+ * repeated names are dropped; amounts below zero count as zero.
+ */
+export function setupCategories(salaryId: string, rows: SetupRow[], startOrder = 0): NewCategory[] {
+  const seen = new Set<string>();
+  const out: NewCategory[] = [];
+  for (const r of rows) {
+    const name = r.name.trim().slice(0, 40);
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    out.push({ salaryId, name, amount: Math.max(0, Math.trunc(r.amount)), kind: r.kind, order: startOrder + out.length });
+  }
+  return out;
+}

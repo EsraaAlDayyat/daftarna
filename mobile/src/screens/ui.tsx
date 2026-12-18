@@ -151,8 +151,10 @@ export const styles = StyleSheet.create({
  * A full screen with a title row (back or close), scrolling content and an optional footer that
  * stays above the keyboard. Used by the group screens, which have many steps and long lists.
  */
-export function Screen({ title, lead, onBack, close, foot, children }: {
-  title: string; lead?: string; onBack: () => void; close?: boolean; foot?: ReactNode; children: ReactNode;
+export function Screen({ title, lead, onBack, close, foot, action, children }: {
+  title: string; lead?: string; onBack: () => void; close?: boolean; foot?: ReactNode;
+  /** A button at the end of the title row (e.g. edit). */
+  action?: ReactNode; children: ReactNode;
 }) {
   const label = close ? STRINGS.jo.close : STRINGS.jo.back;
   return (
@@ -162,6 +164,7 @@ export function Screen({ title, lead, onBack, close, foot, children }: {
           <IconButton name={close ? "x" : "chevron-right"} label={label} onPress={onBack} />
           {lead ? <Text style={styles.lead} accessibilityElementsHidden importantForAccessibility="no">{lead}</Text> : null}
           <Text style={[styles.h2, styles.fill]} numberOfLines={1} accessibilityRole="header">{title}</Text>
+          {action}
         </View>
         <ScrollView contentContainerStyle={styles.screenBody} keyboardShouldPersistTaps="handled">{children}</ScrollView>
         {foot ? <View style={styles.foot}>{foot}</View> : null}
