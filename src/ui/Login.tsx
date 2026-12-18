@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { displayPhone, normalizePhone, phoneInputValue, type Phone } from "@daftarna/core/phone";
-import { sendCodeError } from "@daftarna/core/signInError";
+import { sendCodeError, signInErrorCode } from "@daftarna/core/signInError";
 import type { Backend, PhoneSignIn } from "../data/backend";
 import { DEMO_CODE } from "../data/demoBackend";
 import { useDialect } from "./i18n";
@@ -30,7 +30,8 @@ export function Login({ backend, user, invited }: { backend: Backend; user: { ph
       pending.current = await backend.startPhoneSignIn(p, captcha.current!);
       setPhone(p); setStep("code");
     } catch (e) {
-      // Say what went wrong in plain words where we can, and keep the code for me to read
+      // Plain words for the user; the technical code goes to the console only
+      console.error("sendCode failed:", signInErrorCode(e), e);
       setErr(sendCodeError(t, e));
     } finally { setBusy(false); }
   }
