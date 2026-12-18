@@ -3,7 +3,6 @@
 import { budgetMonth, daysLeft, monthKey } from "@daftarna/core/budget";
 import { jod } from "@daftarna/core/money";
 import { router } from "expo-router";
-import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -13,16 +12,9 @@ import { useApp } from "@/session/AppData";
 import { colors, startAlign } from "@/theme";
 
 export default function BudgetHome() {
-  const { t, me, backend, budgets, budget, setBudgetId, budgetData, repaid, toast } = useApp();
-  const [busy, setBusy] = useState(false);
+  const { t, me, budgets, budget, setBudgetId, budgetData, repaid } = useApp();
   const now = useNow();
-
-  async function create() {
-    setBusy(true);
-    try { await backend.createBudget(t.budgetDefaultName); }
-    catch { toast(t.tryAgain); }
-    finally { setBusy(false); }
-  }
+  const setup = () => router.push("/budget/setup");
 
   if (!budget) {
     return (
@@ -32,7 +24,7 @@ export default function BudgetHome() {
           <Card>
             <Text style={ui.h2}>{t.budgetNoneTitle}</Text>
             <Text style={ui.muted}>{t.budgetNoneLine}</Text>
-            <Button label={t.budgetCreate} icon="plus" busy={busy} onPress={() => void create()} />
+            <Button label={t.budgetCreate} icon="plus" onPress={setup} />
           </Card>
         </ScrollView>
       </SafeAreaView>
@@ -53,7 +45,7 @@ export default function BudgetHome() {
             <Text style={ui.muted}>{t.budgetMonthLine(now, daysLeft(now))}</Text>
           </View>
           {shared ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={t.budgetMembers} onPress={() => router.push("/budget/members")}
+            <Pressable accessibilityRole="button" accessibilityLabel={t.budgetSettings} onPress={() => router.push("/budget/settings")}
               style={({ pressed }) => [s.shared, pressed && ui.btnPressed]}>
               <View style={s.faces}>
                 {budget.members.slice(0, 3).map((p) => <Avatar key={p} name={budget.names[p] ?? "؟"} id={p} size={28} />)}
@@ -61,7 +53,7 @@ export default function BudgetHome() {
               <Text style={s.sharedText}>{t.budgetShared}</Text>
             </Pressable>
           ) : (
-            <IconButton name="user-plus" label={t.budgetMembers} onPress={() => router.push("/budget/members")} />
+            <IconButton name="settings" label={t.budgetSettings} onPress={() => router.push("/budget/settings")} />
           )}
         </View>
 
@@ -84,7 +76,12 @@ export default function BudgetHome() {
               </View>
             </View>
 
-            {m.salaries.length === 0 && <Card><Text style={ui.muted}>{t.budgetNoSalary}</Text></Card>}
+            {m.salaries.length === 0 && (
+              <Card>
+                <Text style={ui.muted}>{t.budgetNoSalary}</Text>
+                <Button label={t.addSalary} icon="plus" onPress={setup} />
+              </Card>
+            )}
 
             {m.salaries.map((sm) => {
               const mine = sm.salary.owner === me;
@@ -98,22 +95,30 @@ export default function BudgetHome() {
                   </Pressable>
                   {sm.categories.length === 0 && <Text style={ui.muted}>{t.noCategories}</Text>}
                   {sm.categories.map((c) => (
-                    <Pressable key={c.category.id} accessibilityRole="button"
-                      accessibilityLabel={`${c.category.name}: ${c.left < 0 ? t.overAmt(jod(-c.left)) : t.leftAmt(jod(c.left))}`}
-                      onPress={() => router.push({ pathname: "/budget/category/[id]", params: { id: c.category.id } })}
-                      style={({ pressed }) => [s.cat, pressed && ui.btnPressed]}>
-                      <View style={more.between}>
-                        <Text style={s.catName} numberOfLines={1}>{c.category.name}</Text>
-                        <LeftAmount t={t} left={c.left} state={c.state} />
-                      </View>
-                      <Bar share={c.share} state={c.state} />
-                    </Pressable>
+                    <View key={c.category.id} style={s.catRow}>
+                      <Pressable accessibilityRole="button"
+                        accessibilityLabel={`${c.category.name}: ${c.left < 0 ? t.overAmt(jod(-c.left)) : t.leftAmt(jod(c.left))}`}
+                        onPress={() => router.push({ pathname: "/budget/category/[id]", params: { id: c.category.id } })}
+                        style={({ pressed }) => [s.cat, pressed && ui.btnPressed]}>
+                        <View style={more.between}>
+                          <Text style={s.catName} numberOfLines={1}>{c.category.name}</Text>
+                          <LeftAmount t={t} left={c.left} state={c.state} />
+                        </View>
+                        <Bar share={c.share} state={c.state} />
+                      </Pressable>
+                      {/* One tap to take a spend off this category */}
+                      <Pressable accessibilityRole="button" accessibilityLabel={t.spendFromQuick(c.category.name)} hitSlop={4}
+                        onPress={() => router.push({ pathname: "/budget/spend", params: { categoryId: c.category.id } })}
+                        style={({ pressed }) => [s.minus, pressed && ui.btnPressed]}>
+                        <Icon name="minus" color={colors.primary} />
+                      </Pressable>
+                    </View>
                   ))}
                 </Card>
               );
             })}
 
-            <Button kind="link" label={`+ ${t.addSalary}`} onPress={() => router.push({ pathname: "/budget/salary/[id]", params: { id: "new" } })} />
+            {m.salaries.length > 0 && <Button kind="link" label={`+ ${t.addSalary}`} onPress={setup} />}
           </>
         )}
       </ScrollView>
@@ -145,7 +150,12 @@ const s = StyleSheet.create({
   heroSmall: { color: "#FFFFFF", fontSize: 13 },
   salaryHead: { minHeight: 44 },
   salaryAmt: { fontSize: 14, fontWeight: "700", color: colors.owedToMe },
-  cat: { gap: 6, minHeight: 44, justifyContent: "center" },
+  catRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  cat: { flex: 1, gap: 6, minHeight: 44, justifyContent: "center" },
+  minus: {
+    width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center",
+    backgroundColor: colors.owedToMeBg,
+  },
   catName: { fontSize: 15, lineHeight: 24, fontWeight: "700", color: colors.text, flex: 1, textAlign: startAlign },
   fab: {
     position: "absolute", bottom: 18, end: 18, minHeight: 56, paddingHorizontal: 22, borderRadius: 28,

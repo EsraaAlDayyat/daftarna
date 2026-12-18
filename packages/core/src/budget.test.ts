@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeTxn, manualTxn, paymentFor } from "./ledger";
 import {
-  allocation, barState, repaidLookup, budgetMonth, categoryMonth, coverMove, coverOptions, daysLeft, monthKey, prevMonth, prevMonthStart,
+  allocation, setupCategories, barState, repaidLookup, budgetMonth, categoryMonth, coverMove, coverOptions, daysLeft, monthKey, prevMonth, prevMonthStart,
   quickSpends, reorder, rolledToSavings, salaryMonth, spendCost,
   type Category, type Move, type Salary, type Spend,
 } from "./budget";
@@ -172,5 +172,22 @@ describe("salary allocation", () => {
     expect(allocation(1_200_000, 845_000)).toEqual({ free: 355_000, share: 845 / 1200, over: false });
     expect(allocation(650_000, 845_000)).toEqual({ free: -195_000, share: 1, over: true });
     expect(allocation(0, 0)).toEqual({ free: 0, share: 0, over: false });
+  });
+});
+
+describe("one-screen start", () => {
+  it("keeps the picked categories in order, without blanks or repeats", () => {
+    const out = setupCategories("s1", [
+      { name: " إيجار ", amount: 250_000, kind: "fixed" },
+      { name: "", amount: 5_000, kind: "variable" },
+      { name: "قهوة", amount: 30_000, kind: "variable" },
+      { name: "قهوة", amount: 10_000, kind: "variable" },
+      { name: "توفير", amount: -1, kind: "savings" },
+    ], 2);
+    expect(out).toEqual([
+      { salaryId: "s1", name: "إيجار", amount: 250_000, kind: "fixed", order: 2 },
+      { salaryId: "s1", name: "قهوة", amount: 30_000, kind: "variable", order: 3 },
+      { salaryId: "s1", name: "توفير", amount: 0, kind: "savings", order: 4 },
+    ]);
   });
 });

@@ -4,12 +4,11 @@ import { nextOrder, reorder, type CategoryKind } from "@daftarna/core/budget";
 import { filsToInput, parseJod } from "@daftarna/core/money";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Switch, Text, View } from "react-native";
 
-import { Button, Chip, ErrorText, Field, more, Screen, styles as ui } from "@/screens/ui";
+import { Button, ErrorText, Field, more, Screen, styles as ui } from "@/screens/ui";
 import { useApp } from "@/session/AppData";
-
-const KINDS: CategoryKind[] = ["variable", "fixed", "savings"];
+import { colors } from "@/theme";
 
 export default function CategoryEdit() {
   const params = useLocalSearchParams<{ id?: string; salaryId?: string }>();
@@ -25,7 +24,6 @@ export default function CategoryEdit() {
   if (!budget || !budgetData || !salaryId) {
     return <Screen title={t.newCategory} onBack={() => router.back()} close><Text style={ui.muted}>{t.noCategories}</Text></Screen>;
   }
-  const kindLabel = (k: CategoryKind) => (k === "fixed" ? t.kindFixed : k === "savings" ? t.kindSavings : t.kindVariable);
 
   async function save() {
     const fils = amount.trim() ? parseJod(amount) : 0;
@@ -63,12 +61,17 @@ export default function CategoryEdit() {
       <Field label={t.categoryName} value={name} onChangeText={(v) => { setName(v); setErr(""); }} maxLength={40} autoFocus={!cat} />
       <Field label={`${t.categoryAmount} (${t.jod})`} value={amount} onChangeText={(v) => { setAmount(v); setErr(""); }}
         keyboardType="decimal-pad" placeholder="0.000" ltr />
-      <View style={s.section}>
-        <Text style={ui.label}>{t.categoryKind}</Text>
-        <View style={more.wrap} accessibilityRole="radiogroup">
-          {KINDS.map((k) => <Chip key={k} label={kindLabel(k)} selected={kind === k} onPress={() => setKind(k)} />)}
+      {/* One switch instead of three kinds; savings stays as it was set at the start */}
+      {kind !== "savings" && (
+        <View style={s.section}>
+          <View style={more.between}>
+            <Text style={[ui.label, ui.fill]}>{t.fixedSwitch}</Text>
+            <Switch value={kind === "fixed"} onValueChange={(v) => setKind(v ? "fixed" : "variable")}
+              accessibilityLabel={t.fixedSwitch} trackColor={{ true: colors.primary, false: colors.border }} />
+          </View>
+          <Text style={more.note}>{t.fixedHint}</Text>
         </View>
-      </View>
+      )}
       {cat && (
         <View style={more.footRow}>
           <View style={ui.fill}><Button kind="outline" icon="arrow-up" label={t.moveUp} onPress={() => void move(-1)} /></View>

@@ -23,6 +23,9 @@ export default function Spend() {
   const [catId, setCatId] = useState<string | null>(params.categoryId ?? null);
   const [note, setNote] = useState("");
   const [withDebt, setWithDebt] = useState(false);
+  // Opened from a category's "−": that category is already chosen and the list stays closed
+  const [picking, setPicking] = useState(!params.categoryId);
+  const [showMore, setShowMore] = useState(false);
   const [friend, setFriend] = useState<string | null>(null);
   const [part, setPart] = useState("");
   const [err, setErr] = useState("");
@@ -77,20 +80,9 @@ export default function Spend() {
       <KeyboardAvoidingView style={ui.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
           <View style={s.head}>
-            <Text style={ui.h1}>{t.spentBtn}</Text>
+            <Text style={ui.h1} numberOfLines={1}>{!picking && cat ? t.spendFromQuick(cat.name) : t.spentBtn}</Text>
             <IconButton name="x" label={t.close} onPress={() => router.back()} />
           </View>
-
-          {quick.length > 0 && (
-            <View style={s.section}>
-              <Text style={ui.muted}>{t.quickRepeat}</Text>
-              <View style={more.wrap}>
-                {quick.map((q) => (
-                  <Chip key={`${q.categoryId}-${q.amount}`} label={`${catName(q.categoryId)} ${jod(q.amount)}`} onPress={() => { if (!busy) void save(q); }} />
-                ))}
-              </View>
-            </View>
-          )}
 
           <View style={s.amountBox}>
             <Text style={ui.muted}>{t.howMuch}</Text>
@@ -102,11 +94,28 @@ export default function Spend() {
             {fils ? <Text style={ui.muted}>{jod(fils)}</Text> : null}
           </View>
 
-          <Text style={ui.label}>{t.onWhat}</Text>
-          {m.salaries.filter((sm) => sm.categories.length > 0).map((sm) => (
+          {picking && quick.length > 0 && (
+            <View style={s.section}>
+              <Text style={ui.muted}>{t.quickRepeat}</Text>
+              <View style={more.wrap}>
+                {quick.map((q) => (
+                  <Chip key={`${q.categoryId}-${q.amount}`} label={`${catName(q.categoryId)} ${jod(q.amount)}`} onPress={() => { if (!busy) void save(q); }} />
+                ))}
+              </View>
+            </View>
+          )}
+
+          {!picking && cat && (
+            <View style={[more.between, s.chosen]}>
+              <Text style={s.chosenText}>{cat.name}</Text>
+              <Button kind="link" label={t.changeCategory} onPress={() => setPicking(true)} />
+            </View>
+          )}
+          {picking && <Text style={ui.label}>{t.onWhat}</Text>}
+          {picking && m.salaries.filter((sm) => sm.categories.length > 0).map((sm) => (
             <View key={sm.salary.id} style={s.section}>
               <Text style={ui.muted}>{t.fromSalary(sm.salary.name)}</Text>
-              <View style={more.wrap}>
+              <View style={s.grid}>
                 {sm.categories.map((c) => {
                   const on = catId === c.category.id;
                   return (
@@ -123,6 +132,9 @@ export default function Spend() {
             </View>
           ))}
 
+          <Button kind="link" label={`${showMore ? "−" : "+"} ${t.moreOptions}`} onPress={() => setShowMore((x) => !x)} />
+          {showMore && (
+            <>
           <View style={ui.field}>
             <Text style={ui.label}>{`${t.spendNote} `}<Text style={ui.muted}>{`(${t.optional})`}</Text></Text>
             <TextInput value={note} onChangeText={setNote} placeholder={t.spendNotePh} placeholderTextColor={colors.textSecondary}
@@ -143,6 +155,9 @@ export default function Spend() {
               <TextInput value={part} onChangeText={(v) => { setPart(v); setErr(""); }} keyboardType="decimal-pad" placeholder="0.000"
                 placeholderTextColor={colors.border} style={[ui.input, s.ltr]} accessibilityLabel={`${t.debtPart} (${t.jod})`} />
             </View>
+          )}
+
+            </>
           )}
 
           {after && cat && (
@@ -166,13 +181,17 @@ const s = StyleSheet.create({
   section: { gap: 8 },
   amountBox: { alignItems: "center", gap: 2 },
   amountInput: { fontSize: 40, fontWeight: "800", color: colors.text, textAlign: "center", writingDirection: "ltr", minWidth: 200, paddingVertical: 4 },
+  // Big tiles, two to a row
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   cat: {
-    minHeight: 52, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 14, borderWidth: 1,
-    borderColor: colors.border, backgroundColor: colors.card, justifyContent: "center",
+    width: "48%", minHeight: 64, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, borderWidth: 1,
+    borderColor: colors.border, backgroundColor: colors.card, justifyContent: "center", gap: 2,
   },
+  chosen: { padding: 12, paddingVertical: 4, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  chosenText: { fontSize: 16, fontWeight: "800", color: colors.text },
   catOn: { borderColor: colors.primary, borderWidth: 2, backgroundColor: colors.owedToMeBg },
-  catName: { fontSize: 15, fontWeight: "700", color: colors.text, textAlign: startAlign },
-  catLeft: { fontSize: 12, fontWeight: "600", textAlign: startAlign },
+  catName: { fontSize: 16, fontWeight: "700", color: colors.text, textAlign: startAlign },
+  catLeft: { fontSize: 13, fontWeight: "600", textAlign: startAlign },
   ltr: { writingDirection: "ltr", textAlign: startAlign },
   after: {
     fontSize: 14, fontWeight: "700", color: colors.owedToMe, backgroundColor: colors.owedToMeBg,

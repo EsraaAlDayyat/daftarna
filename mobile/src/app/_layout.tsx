@@ -42,7 +42,9 @@ export default function RootLayout() {
           <Stack.Screen name="budget/category/[id]" />
           <Stack.Screen name="budget/salary/[id]" />
           <Stack.Screen name="budget/category-edit" options={{ presentation: "modal" }} />
-          <Stack.Screen name="budget/members" />
+          <Stack.Screen name="budget/settings" />
+          <Stack.Screen name="budget/setup" options={{ presentation: "modal" }} />
+          <Stack.Screen name="budget/salary-edit" options={{ presentation: "modal" }} />
         </Stack>
       </AppDataProvider>
     );

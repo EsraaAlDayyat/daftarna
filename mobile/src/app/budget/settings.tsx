@@ -1,18 +1,20 @@
-// Who shares the budget. The owner adds friends (by phone number) and can take them out;
-// anyone else can leave. Each person records their own spends from their phone.
+// Budget settings: the options that used to sit on every screen. Who shares the budget (the
+// owner adds friends by phone and can take them out; anyone else can leave), and, for each of my
+// salaries, whether the month's leftovers go to savings.
 import { isLocalId, type Phone } from "@daftarna/core/phone";
 import { router } from "expo-router";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
 import { Avatar, Button, Chip, Icon, more, Row, Screen, styles as ui } from "@/screens/ui";
 import { useApp } from "@/session/AppData";
 import { colors } from "@/theme";
 
-export default function BudgetMembers() {
-  const { t, me, backend, budget, friends, toast } = useApp();
-  if (!budget) return <Screen title={t.budgetMembers} onBack={() => router.back()}><Text style={ui.muted}>{t.budgetNoneLine}</Text></Screen>;
+export default function BudgetSettings() {
+  const { t, me, backend, budget, budgetData, friends, toast } = useApp();
+  if (!budget) return <Screen title={t.budgetSettings} onBack={() => router.back()}><Text style={ui.muted}>{t.budgetNoneLine}</Text></Screen>;
 
   const isOwner = budget.owner === me;
+  const mySalaries = (budgetData?.salaries ?? []).filter((x) => x.owner === me);
   const nameOf = (p: Phone) => (p === me ? t.me : budget.names[p] ?? friends.find((f) => f.phone === p)?.name ?? p);
   // Name-only friends have no phone to sign in with, so they can't record anything
   const canAdd = friends.filter((f) => !isLocalId(f.phone) && !budget.members.includes(f.phone));
@@ -38,7 +40,28 @@ export default function BudgetMembers() {
   }
 
   return (
-    <Screen title={t.budgetMembers} onBack={() => router.back()}>
+    <Screen title={t.budgetSettings} onBack={() => router.back()}>
+      {mySalaries.length > 0 && (
+        <View style={s.section}>
+          <Text style={ui.h2}>{t.savingsSection}</Text>
+          {mySalaries.map((sal) => {
+            const hasSavings = budgetData!.categories.some((c) => c.salaryId === sal.id && c.kind === "savings");
+            return (
+              <View key={sal.id} style={s.section}>
+                <View style={more.between}>
+                  <Text style={[ui.label, ui.fill]}>{mySalaries.length > 1 ? `${t.rollToSavings} (${sal.name})` : t.rollToSavings}</Text>
+                  <Switch value={sal.rollToSavings} accessibilityLabel={t.rollToSavings}
+                    trackColor={{ true: colors.primary, false: colors.border }}
+                    onValueChange={(v) => { backend.updateSalary(budget.id, sal.id, { rollToSavings: v }).catch(() => toast(t.tryAgain)); }} />
+                </View>
+                {sal.rollToSavings && !hasSavings && <Text style={more.warn}>{t.rollNeedsSavings}</Text>}
+              </View>
+            );
+          })}
+        </View>
+      )}
+
+      <Text style={ui.h2}>{t.budgetMembers}</Text>
       <Text style={more.note}>{t.budgetMembersHint}</Text>
       {budget.members.map((p) => (
         <Row key={p} end={isOwner && p !== me ? (
