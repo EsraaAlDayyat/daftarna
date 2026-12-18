@@ -662,6 +662,8 @@ const jo = {
   // Category
   categoryOf: (salary: string, amt: string) => `من ${salary} · ${amt} للشهر`,
   spentLbl: "صرفتم",
+  spendFrom: (cat: string) => `صرفت من «${cat}»`,
+  editCategory: "تعديل البند",
   overBy: (x: string) => `تجاوزتم البند بـ ${x}`,
   coverQ: (x: string) => `من وين نغطي الـ ${x}؟`,
   fromFree: "من غير الموزّع",
@@ -703,6 +705,7 @@ const jo = {
   deleteSalary: "حذف الراتب",
   deleteSalaryQ: (name: string) => `حذف «${name}» وبنوده؟ المصاريف المسجّلة تبقى.`,
   salaryMissing: "اكتب مبلغ الراتب",
+  unsaved: "لم يُحفظ بعد. اضغط «حفظ».",
   // Category edit
   categoryName: "اسم البند",
   categoryAmount: "المبلغ الشهري",

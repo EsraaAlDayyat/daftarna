@@ -1,13 +1,13 @@
 // One salary (docs/screens/BudgetSalary.png): its amount, how much of it is given to categories,
 // the categories in order, suggestions, and "الباقي آخر الشهر يروح للتوفير".
 // Only its owner edits; everyone else in the budget sees it read-only. id "new" adds a salary.
-import { cleanPayDay, monthKey, nextOrder, prevMonth, rolledToSavings, salaryMonth, type CategoryKind } from "@daftarna/core/budget";
+import { allocation, cleanPayDay, monthKey, nextOrder, prevMonth, rolledToSavings, salaryMonth, type CategoryKind } from "@daftarna/core/budget";
 import { filsToInput, jod, parseJod } from "@daftarna/core/money";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
-import { Bar, useNow } from "@/screens/budget";
+import { Bar, LeftAmount, leftText, useNow } from "@/screens/budget";
 import { Button, Card, Chip, ErrorText, Field, Icon, more, Screen, styles as ui } from "@/screens/ui";
 import { useApp } from "@/session/AppData";
 import { colors, startAlign } from "@/theme";
@@ -76,6 +76,10 @@ export default function SalaryPage() {
   const sm = salaryMonth(salary, budgetData.categories, budgetData.spends, budgetData.moves, monthKey(now), repaid);
   const last = salaryMonth(salary, budgetData.categories, budgetData.spends, budgetData.moves, prevMonth(monthKey(now)), repaid);
   const rolled = rolledToSavings(last);
+  // The owner sees the amount and day as typed, before "حفظ" (bug: the bar used the saved amount)
+  const shownAmount = isOwner && fils !== null && fils > 0 ? fils : salary.amount;
+  const shownDay = isOwner ? day : salary.payDay;
+  const alloc = allocation(shownAmount, sm.allocated);
   const hasSavings = sm.categories.some((c) => c.category.kind === "savings");
   const ownerName = budget.names[salary.owner] ?? "";
   const kindLabel = (k: CategoryKind) => (k === "fixed" ? t.kindFixed : k === "savings" ? t.kindSavings : t.kindVariable);
@@ -101,8 +105,13 @@ export default function SalaryPage() {
 
   return (
     <Screen title={salary.name} onBack={() => router.back()}
-      foot={isOwner && dirty ? <Button label={t.save} busy={busy} onPress={() => void save()} /> : undefined}>
-      <Text style={ui.muted}>{t.payDayLine(salary.payDay)}</Text>
+      foot={isOwner && dirty ? (
+        <>
+          <Text style={more.note}>{t.unsaved}</Text>
+          <Button label={t.save} busy={busy} onPress={() => void save()} />
+        </>
+      ) : undefined}>
+      <Text style={ui.muted}>{t.payDayLine(shownDay)}</Text>
 
       <Card>
         {isOwner ? (
@@ -116,12 +125,12 @@ export default function SalaryPage() {
             <Text style={s.big}>{jod(salary.amount)}</Text>
           </View>
         )}
-        <Bar share={salary.amount > 0 ? sm.allocated / salary.amount : 1} state={sm.allocated > salary.amount ? "over" : "ok"} />
+        <Bar share={alloc.share} state={alloc.over ? "over" : "ok"} />
         <View style={more.between}>
           <Text style={s.alloc}>{t.allocatedAmt(jod(sm.allocated))}</Text>
-          {sm.allocated > salary.amount
-            ? <Text style={[s.free, { color: colors.iOwe }]}>{t.overAllocated(jod(sm.allocated - salary.amount))}</Text>
-            : <Text style={s.free}>{t.freeAmt(jod(salary.amount - sm.allocated))}</Text>}
+          {alloc.over
+            ? <Text style={[s.free, { color: colors.iOwe }]}>{t.overAllocated(jod(-alloc.free))}</Text>
+            : <Text style={s.free}>{t.freeAmt(jod(alloc.free))}</Text>}
         </View>
         {isOwner && (
           <>
@@ -139,17 +148,18 @@ export default function SalaryPage() {
       <Card style={s.list}>
         {sm.categories.length === 0 && <Text style={ui.muted}>{t.noCategories}</Text>}
         {sm.categories.map((c, i) => (
-          <Pressable key={c.category.id} accessibilityRole="button" accessibilityLabel={`${c.category.name}، ${jod(c.category.amount)}`}
-            onPress={() => router.push(isOwner
-              ? { pathname: "/budget/category-edit", params: { id: c.category.id } }
-              : { pathname: "/budget/category/[id]", params: { id: c.category.id } })}
+          <Pressable key={c.category.id} accessibilityRole="button" accessibilityLabel={`${c.category.name}، ${jod(c.category.amount)}، ${leftText(t, c.left)}`}
+            onPress={() => router.push({ pathname: "/budget/category/[id]", params: { id: c.category.id } })}
             style={({ pressed }) => [s.cat, i > 0 && s.sep, pressed && ui.btnPressed]}>
             <View style={s.num}><Text style={s.numText}>{i + 1}</Text></View>
             <View style={more.grow}>
               <Text style={ui.name} numberOfLines={1}>{c.category.name}</Text>
               <Text style={ui.muted}>{kindLabel(c.category.kind)}</Text>
             </View>
-            <Text style={s.amt}>{jod(c.category.amount)}</Text>
+            <View style={s.amtCol}>
+              <Text style={s.amt}>{jod(c.category.amount)}</Text>
+              <LeftAmount t={t} left={c.left} state={c.state} size={12} />
+            </View>
           </Pressable>
         ))}
         {isOwner && (
@@ -196,6 +206,7 @@ const s = StyleSheet.create({
   sep: { borderTopWidth: 1, borderTopColor: colors.border },
   num: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.owedToMeBg, alignItems: "center", justifyContent: "center" },
   numText: { color: colors.primary, fontWeight: "800", fontSize: 15 },
+  amtCol: { alignItems: "flex-end", gap: 2 },
   amt: { fontSize: 15, fontWeight: "800", color: colors.text, textAlign: startAlign },
   section: { gap: 8 },
   lock: { flexDirection: "row", alignItems: "center", gap: 8 },

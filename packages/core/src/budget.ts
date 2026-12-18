@@ -297,6 +297,23 @@ export function reorder(categories: Category[], id: string, dir: -1 | 1): { id: 
   return list.map((x, k) => ({ id: x.id, order: k })).filter((x) => categories.find((y) => y.id === x.id)!.order !== x.order);
 }
 
+export interface Allocation {
+  /** salary − categories: money not given to any category yet. Negative = over-planned. */
+  free: Fils;
+  /** 0–1, for the bar. */
+  share: number;
+  over: boolean;
+}
+
+/** How much of a salary its categories take (the salary screen's bar). */
+export function allocation(salary: Fils, allocated: Fils): Allocation {
+  return {
+    free: salary - allocated,
+    share: salary > 0 ? Math.min(1, allocated / salary) : allocated > 0 ? 1 : 0,
+    over: allocated > salary,
+  };
+}
+
 /** Who may change a salary's amount and categories: its owner only (SPEC). */
 export const canEditSalary = (s: Salary, me: Phone) => s.owner === me;
 
