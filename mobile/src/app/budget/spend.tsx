@@ -1,6 +1,6 @@
 // "صرفت" (docs/screens/BudgetSpend.png): the last three spends as one-tap buttons, then amount,
 // category (grouped by salary), an optional note, and optionally a friend's part as a debt.
-import { budgetMonth, categoryMonth, monthKey, quickSpends, type QuickSpend } from "@daftarna/core/budget";
+import { budgetMonth, categoryMonth, isSpendable, monthKey, quickSpends, type QuickSpend } from "@daftarna/core/budget";
 import { manualTxn } from "@daftarna/core/ledger";
 import { jod, parseJod } from "@daftarna/core/money";
 import { router, useLocalSearchParams } from "expo-router";
@@ -44,7 +44,8 @@ export default function Spend() {
 
   const fils = parseJod(amount);
   const partFils = parseJod(part);
-  const cat = data.categories.find((c) => c.id === catId) ?? null;
+  // Fixed categories are never spent from (a stale link to one opens the list instead)
+  const cat = data.categories.find((c) => c.id === catId && isSpendable(c)) ?? null;
   const catName = (id: string) => data.categories.find((c) => c.id === id)?.name ?? "";
   // What the category will look like once this is saved
   const after = cat && fils && fils > 0
@@ -56,7 +57,7 @@ export default function Spend() {
     const categoryId = q?.categoryId ?? catId;
     const value = q?.amount ?? fils;
     if (!value || value <= 0) { setErr(t.amountMissing); return; }
-    if (!categoryId) { setErr(t.pickCategory); return; }
+    if (!categoryId || !data!.categories.some((c) => c.id === categoryId && isSpendable(c))) { setErr(t.pickCategory); return; }
     let debt;
     if (!q && withDebt) {
       if (!friend) { setErr(t.pickWhoFirst); return; }
@@ -111,12 +112,12 @@ export default function Spend() {
               <Button kind="link" label={t.changeCategory} onPress={() => setPicking(true)} />
             </View>
           )}
-          {picking && <Text style={ui.label}>{t.onWhat}</Text>}
-          {picking && m.salaries.filter((sm) => sm.categories.length > 0).map((sm) => (
+          {(picking || !cat) && <Text style={ui.label}>{t.onWhat}</Text>}
+          {(picking || !cat) && m.salaries.filter((sm) => sm.categories.some((c) => isSpendable(c.category))).map((sm) => (
             <View key={sm.salary.id} style={s.section}>
               <Text style={ui.muted}>{t.fromSalary(sm.salary.name)}</Text>
               <View style={s.grid}>
-                {sm.categories.map((c) => {
+                {sm.categories.filter((c) => isSpendable(c.category)).map((c) => {
                   const on = catId === c.category.id;
                   return (
                     <Pressable key={c.category.id} accessibilityRole="radio" accessibilityState={{ selected: on }}

@@ -1,6 +1,6 @@
 // Budget tab (docs/screens/BudgetHome.png): what's left this month, each salary with its
 // categories and coloured bars, and the "صرفت" button.
-import { budgetMonth, daysLeft, monthKey } from "@daftarna/core/budget";
+import { budgetMonth, daysLeft, isSpendable, monthKey } from "@daftarna/core/budget";
 import { jod } from "@daftarna/core/money";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -94,7 +94,16 @@ export default function BudgetHome() {
                     <Text style={s.salaryAmt}>{mine ? `${jod(sm.salary.amount)} · ${t.budgetEdit}` : jod(sm.salary.amount)}</Text>
                   </Pressable>
                   {sm.categories.length === 0 && <Text style={ui.muted}>{t.noCategories}</Text>}
-                  {sm.categories.map((c) => (
+                  {sm.categories.map((c) => !isSpendable(c.category) && c.left >= 0 ? (
+                    // Fixed (rent, a جمعية): already taken off the salary, nothing to spend
+                    <Pressable key={c.category.id} accessibilityRole="button"
+                      accessibilityLabel={`${c.category.name}: ${t.fixedLine(jod(c.limit))}`}
+                      onPress={() => router.push({ pathname: "/budget/category/[id]", params: { id: c.category.id } })}
+                      style={({ pressed }) => [s.fixedRow, pressed && ui.btnPressed]}>
+                      <Text style={s.catName} numberOfLines={1}>{c.category.name}</Text>
+                      <Text style={s.fixedAmt}>{t.fixedLine(jod(c.limit))}</Text>
+                    </Pressable>
+                  ) : (
                     <View key={c.category.id} style={s.catRow}>
                       <Pressable accessibilityRole="button"
                         accessibilityLabel={`${c.category.name}: ${c.left < 0 ? t.overAmt(jod(-c.left)) : t.leftAmt(jod(c.left))}`}
@@ -106,12 +115,12 @@ export default function BudgetHome() {
                         </View>
                         <Bar share={c.share} state={c.state} />
                       </Pressable>
-                      {/* One tap to take a spend off this category */}
-                      <Pressable accessibilityRole="button" accessibilityLabel={t.spendFromQuick(c.category.name)} hitSlop={4}
+                      {/* One tap to take a spend off this category (fixed ones never get here unless over) */}
+                      {isSpendable(c.category) && <Pressable accessibilityRole="button" accessibilityLabel={t.spendFromQuick(c.category.name)} hitSlop={4}
                         onPress={() => router.push({ pathname: "/budget/spend", params: { categoryId: c.category.id } })}
                         style={({ pressed }) => [s.minus, pressed && ui.btnPressed]}>
                         <Icon name="minus" color={colors.primary} />
-                      </Pressable>
+                      </Pressable>}
                     </View>
                   ))}
                 </Card>
@@ -123,7 +132,7 @@ export default function BudgetHome() {
         )}
       </ScrollView>
 
-      {m && m.salaries.some((x) => x.categories.length > 0) && (
+      {m && m.salaries.some((x) => x.categories.some((c) => isSpendable(c.category))) && (
         <Pressable accessibilityRole="button" accessibilityLabel={t.spentBtn} onPress={() => router.push("/budget/spend")}
           style={({ pressed }) => [s.fab, pressed && ui.btnPressed]}>
           <Icon name="plus" color="#FFFFFF" />
@@ -150,6 +159,8 @@ const s = StyleSheet.create({
   heroSmall: { color: "#FFFFFF", fontSize: 13 },
   salaryHead: { minHeight: 44 },
   salaryAmt: { fontSize: 14, fontWeight: "700", color: colors.owedToMe },
+  fixedRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
+  fixedAmt: { fontSize: 14, fontWeight: "600", color: colors.textSecondary },
   catRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   cat: { flex: 1, gap: 6, minHeight: 44, justifyContent: "center" },
   minus: {

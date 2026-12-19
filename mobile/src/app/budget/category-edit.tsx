@@ -4,11 +4,10 @@ import { nextOrder, reorder, type CategoryKind } from "@daftarna/core/budget";
 import { filsToInput, parseJod } from "@daftarna/core/money";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 
-import { Button, ErrorText, Field, more, Screen, styles as ui } from "@/screens/ui";
+import { Button, Chip, ErrorText, Field, more, Screen, styles as ui } from "@/screens/ui";
 import { useApp } from "@/session/AppData";
-import { colors } from "@/theme";
 
 export default function CategoryEdit() {
   const params = useLocalSearchParams<{ id?: string; salaryId?: string }>();
@@ -61,15 +60,16 @@ export default function CategoryEdit() {
       <Field label={t.categoryName} value={name} onChangeText={(v) => { setName(v); setErr(""); }} maxLength={40} autoFocus={!cat} />
       <Field label={`${t.categoryAmount} (${t.jod})`} value={amount} onChangeText={(v) => { setAmount(v); setErr(""); }}
         keyboardType="decimal-pad" placeholder="0.000" ltr />
-      {/* One switch instead of three kinds; savings stays as it was set at the start */}
+      {/* Spend from it, or a fixed amount taken off once a month (ESRAA: «جمعية لا يُطرح منها»).
+          Savings stays as it was set at the start */}
       {kind !== "savings" && (
         <View style={s.section}>
-          <View style={more.between}>
-            <Text style={[ui.label, ui.fill]}>{t.fixedSwitch}</Text>
-            <Switch value={kind === "fixed"} onValueChange={(v) => setKind(v ? "fixed" : "variable")}
-              accessibilityLabel={t.fixedSwitch} trackColor={{ true: colors.primary, false: colors.border }} />
+          <Text style={ui.label}>{t.kindQ}</Text>
+          <View style={more.wrap} accessibilityRole="radiogroup">
+            <Chip label={t.kindSpendShort} selected={kind === "variable"} onPress={() => setKind("variable")} />
+            <Chip label={t.kindFixedShort} selected={kind === "fixed"} onPress={() => setKind("fixed")} />
           </View>
-          <Text style={more.note}>{t.fixedHint}</Text>
+          <Text style={more.note}>{kind === "fixed" ? t.kindFixedHint : t.kindSpendHint}</Text>
         </View>
       )}
       {cat && (

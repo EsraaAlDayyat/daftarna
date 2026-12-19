@@ -64,6 +64,7 @@ export default function BudgetSetup() {
       </View>
 
       <Text style={ui.label}>{t.setupPick}</Text>
+      <Text style={more.note}>{t.setupKindHint}</Text>
       <View style={s.list}>
         {rows.map((r, i) => (
           <View key={r.name} style={[s.row, r.on && s.rowOn]}>
@@ -72,6 +73,14 @@ export default function BudgetSetup() {
               <View style={[s.box, r.on && s.boxOn]}>{r.on && <Icon name="check" size={16} color="#FFFFFF" />}</View>
               <Text style={s.name} numberOfLines={1}>{r.name}</Text>
             </Pressable>
+            {r.on && r.kind !== "savings" && (
+              <Pressable accessibilityRole="button"
+                accessibilityLabel={t.kindToggle(r.name, r.kind === "fixed" ? t.kindFixedShort : t.kindSpendShort)}
+                onPress={() => set(i, { kind: r.kind === "fixed" ? "variable" : "fixed" })}
+                style={({ pressed }) => [s.kind, r.kind === "fixed" && s.kindFixed, pressed && ui.btnPressed]}>
+                <Text style={[s.kindText, r.kind === "fixed" && s.kindTextFixed]}>{r.kind === "fixed" ? t.kindFixedShort : t.kindSpendShort}</Text>
+              </Pressable>
+            )}
             {r.on && (
               <TextInput value={r.amount} onChangeText={(v) => set(i, { amount: v })} keyboardType="decimal-pad" placeholder="0"
                 placeholderTextColor={colors.textSecondary} style={s.catInput} accessibilityLabel={t.editAmountOf(r.name)} />
@@ -118,6 +127,14 @@ const s = StyleSheet.create({
     width: 110, minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10,
     fontSize: 17, fontWeight: "700", color: colors.text, writingDirection: "ltr", textAlign: "center",
   },
+  // Tap to switch between "للصرف" and "ثابت"
+  kind: {
+    minHeight: 44, minWidth: 64, paddingHorizontal: 10, borderRadius: 22, alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.owedToMeBg,
+  },
+  kindFixed: { borderColor: colors.border, backgroundColor: colors.background },
+  kindText: { fontSize: 14, fontWeight: "700", color: colors.owedToMe },
+  kindTextFixed: { color: colors.textSecondary },
   otherRow: { flexDirection: "row", alignItems: "flex-end", gap: 10 },
   addBtn: { minWidth: 96 },
   sum: { gap: 6 },

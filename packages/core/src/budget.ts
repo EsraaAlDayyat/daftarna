@@ -7,6 +7,12 @@ import type { Phone } from "./phone";
 
 export type CategoryKind = "fixed" | "variable" | "savings";
 
+/**
+ * A fixed category (rent, a جمعية) is taken off the salary once a month, whole, and nobody
+ * spends from it. Variable and savings categories are spent from and show what's left.
+ */
+export const isSpendable = (c: Pick<Category, "kind">) => c.kind !== "fixed";
+
 export interface Budget {
   id: string;
   name: string;
@@ -146,18 +152,24 @@ export function barState(limit: Fils, spent: Fils): BarState {
   return "ok";
 }
 
-/** One category's month: rule 1 of the SPEC (left = amount − this month's spends). */
+/**
+ * One category's month: rule 1 of the SPEC (left = amount − this month's spends). A fixed
+ * category is spent in full, so its left is 0.
+ */
 export function categoryMonth(
   c: Category, spends: Spend[], moves: Move[], month: MonthKey, repaid?: (txnId: string) => Fils,
 ): CategoryMonth {
   const mine = spends.filter((s) => s.categoryId === c.id && monthKey(s.at) === month).sort((a, b) => b.at - a.at);
-  const spent = mine.reduce((sum, s) => sum + spendCost(s, repaid), 0);
+  const recorded = mine.reduce((sum, s) => sum + spendCost(s, repaid), 0);
   let limit = c.amount;
   for (const m of moves) {
     if (m.month !== month) continue;
     if (m.to === c.id) limit += m.amount;
     if (m.from === c.id) limit -= m.amount;
   }
+  // A fixed category counts as paid in full from the first of the month. Spends recorded on it
+  // before it was made fixed only count if they come to more than its amount.
+  const spent = isSpendable(c) ? recorded : Math.max(limit, recorded);
   const left = limit - spent;
   // A fixed bill paid in full is done, not "near the limit": only variable categories warn early
   const state = c.kind === "variable" ? barState(limit, spent) : spent > limit ? "over" : "ok";
@@ -260,10 +272,10 @@ export interface QuickSpend {
 
 /**
  * Rule 5: my last 3 different spends (same category and amount counted once), newest first,
- * as one-tap buttons. Only categories that still exist.
+ * as one-tap buttons. Only categories that still exist and can be spent from.
  */
 export function quickSpends(spends: Spend[], me: Phone, categories: Category[], n = 3): QuickSpend[] {
-  const live = new Set(categories.map((c) => c.id));
+  const live = new Set(categories.filter(isSpendable).map((c) => c.id));
   const seen = new Set<string>();
   const out: QuickSpend[] = [];
   for (const s of [...spends].sort((a, b) => b.at - a.at)) {

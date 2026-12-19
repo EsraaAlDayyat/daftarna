@@ -1,7 +1,7 @@
 // One salary (docs/screens/BudgetSalary.png), for reading: amount, how much of it the categories
 // take, and the categories with what's left. The owner edits the salary from the pencil, and a
 // category's monthly amount by tapping it.
-import { allocation, monthKey, prevMonth, prevMonthStart, rolledToSavings, salaryMonth } from "@daftarna/core/budget";
+import { allocation, isSpendable, monthKey, prevMonth, prevMonthStart, rolledToSavings, salaryMonth } from "@daftarna/core/budget";
 import { filsToInput, jod, parseJod } from "@daftarna/core/money";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -74,11 +74,14 @@ export default function SalaryPage() {
         {sm.categories.length === 0 && <Text style={ui.muted}>{t.noCategories}</Text>}
         {sm.categories.map((c, i) => (
           <View key={c.category.id} style={[s.cat, i > 0 && s.sep]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`${c.category.name}، ${leftText(t, c.left)}`}
+            <Pressable accessibilityRole="button"
+              accessibilityLabel={`${c.category.name}، ${!isSpendable(c.category) && c.left >= 0 ? t.kindFixedShort : leftText(t, c.left)}`}
               onPress={() => router.push({ pathname: "/budget/category/[id]", params: { id: c.category.id } })}
               style={({ pressed }) => [s.catTap, pressed && ui.btnPressed]}>
               <Text style={ui.name} numberOfLines={1}>{c.category.name}</Text>
-              <LeftAmount t={t} left={c.left} state={c.state} size={13} />
+              {!isSpendable(c.category) && c.left >= 0
+                ? <Text style={ui.muted}>{t.kindFixedShort}</Text>
+                : <LeftAmount t={t} left={c.left} state={c.state} size={13} />}
             </Pressable>
             {isOwner
               ? <AmountBox value={c.category.amount} label={t.editAmountOf(c.category.name)} onSave={(f) => saveAmount(c.category.id, f)} />

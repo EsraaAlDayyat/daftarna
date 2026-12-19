@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeTxn, manualTxn, paymentFor } from "./ledger";
 import {
-  allocation, setupCategories, barState, repaidLookup, budgetMonth, categoryMonth, coverMove, coverOptions, daysLeft, monthKey, prevMonth, prevMonthStart,
+  allocation, isSpendable, setupCategories, barState, repaidLookup, budgetMonth, categoryMonth, coverMove, coverOptions, daysLeft, monthKey, prevMonth, prevMonthStart,
   quickSpends, reorder, rolledToSavings, salaryMonth, spendCost,
   type Category, type Move, type Salary, type Spend,
 } from "./budget";
@@ -97,7 +97,8 @@ describe("rule 2: overspending", () => {
   it("a cover from another category moves the money between them", () => {
     const moves: Move[] = [{ id: "m1", month: M, from: "coffee", to: "outings", amount: 5_000, by: AHMAD }];
     const m = salaryMonth(s, cats, spends, moves, M);
-    expect(m.categories.map((c) => c.left)).toEqual([0, 15_000, 200_000]);
+    // Rent is fixed: taken off whole, so nothing is left in it
+    expect(m.categories.map((c) => c.left)).toEqual([0, 15_000, 0]);
     expect(m.unallocated).toBe(190_000);
   });
 
@@ -189,5 +190,32 @@ describe("one-screen start", () => {
       { salaryId: "s1", name: "قهوة", amount: 30_000, kind: "variable", order: 3 },
       { salaryId: "s1", name: "توفير", amount: 0, kind: "savings", order: 4 },
     ]);
+  });
+});
+
+describe("fixed categories (جمعية، إيجار)", () => {
+  const s = salary("a", SARA, 500_000);
+  const cats = [cat("coffee", "a", 100_000), cat("jamiya", "a", 150_000, "fixed")];
+
+  it("take their whole amount off the salary on the first day, with nothing left in them", () => {
+    const m = salaryMonth(s, cats, [spend("coffee", 20_000)], [], M);
+    expect(m.categories[1]).toMatchObject({ spent: 150_000, left: 0, state: "ok", share: 1 });
+    expect(m.spent).toBe(170_000);
+    expect(m.left).toBe(330_000);
+    // The unallocated part doesn't change: both categories were already planned
+    expect(m.unallocated).toBe(250_000);
+  });
+
+  it("don't count old spends twice, but still show when they went over", () => {
+    expect(categoryMonth(cats[1], [spend("jamiya", 150_000)], [], M)).toMatchObject({ spent: 150_000, left: 0, state: "ok" });
+    expect(categoryMonth(cats[1], [spend("jamiya", 160_000)], [], M)).toMatchObject({ spent: 160_000, left: -10_000, state: "over" });
+  });
+
+  it("aren't spendable and never come up as a quick spend", () => {
+    expect(isSpendable(cats[0])).toBe(true);
+    expect(isSpendable(cats[1])).toBe(false);
+    expect(isSpendable({ kind: "savings" })).toBe(true);
+    const q = quickSpends([spend("jamiya", 150_000, DEC + 2), spend("coffee", 1_500, DEC + 1)], SARA, cats);
+    expect(q.map((x) => x.categoryId)).toEqual(["coffee"]);
   });
 });
