@@ -1,6 +1,6 @@
 // One category this month (docs/screens/BudgetCategory.png): spent against the limit, the three
 // choices when it's over (SPEC rule 2), and its spends. Debts made from a spend are shown on it.
-import { coverMove, coverOptions, monthKey, salaryMonth } from "@daftarna/core/budget";
+import { coverMove, coverOptions, isSpendable, monthKey, salaryMonth } from "@daftarna/core/budget";
 import { jod } from "@daftarna/core/money";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -30,6 +30,7 @@ export default function CategoryPage() {
   const sm = salaryMonth(salary, data.categories, data.spends, data.moves, month, repaid);
   const c = sm.categories.find((x) => x.category.id === cat.id)!;
   const isOwner = salary.owner === me;
+  const spendable = isSpendable(cat);
   const need = -c.left;
   const options = need > 0 ? coverOptions(sm, cat.id) : [];
   const fromFree = options.find((o) => o.from === null);
@@ -74,6 +75,19 @@ export default function CategoryPage() {
     <Screen title={cat.name} onBack={() => router.back()}>
       <Text style={ui.muted}>{t.categoryOf(salary.name, jod(c.limit))}</Text>
 
+      {!spendable ? (
+        // Fixed (rent, a جمعية): taken off the salary whole, nothing to spend from it
+        <Card>
+          <View style={more.between}>
+            <Text style={ui.muted}>{t.kindFixedShort}</Text>
+            <Text style={[s.big, { color: colors.text }]}>{jod(c.limit)}</Text>
+          </View>
+          <Text style={ui.muted}>{t.fixedDeducted(jod(c.limit))}</Text>
+          {c.left < 0 && <Text style={[s.status, { color: colors.iOwe }]}>{t.overBy(jod(-c.left))}</Text>}
+          {isOwner && <Button kind="link" label={t.editCategory}
+            onPress={() => router.push({ pathname: "/budget/category-edit", params: { id: cat.id } })} />}
+        </Card>
+      ) : (
       <Card>
         <View style={more.between}>
           <Text style={ui.muted}>{t.spentLbl}</Text>
@@ -88,6 +102,7 @@ export default function CategoryPage() {
         {isOwner && <Button kind="link" label={t.editCategory}
           onPress={() => router.push({ pathname: "/budget/category-edit", params: { id: cat.id } })} />}
       </Card>
+      )}
 
       {need > 0 && !leftAlone && (
         <View style={s.cover}>
@@ -116,6 +131,7 @@ export default function CategoryPage() {
         </View>
       )}
 
+      {(spendable || c.spends.length > 0) && <>
       <View style={more.between}>
         <Text style={ui.h2}>{t.spendsTitle}</Text>
         <Text style={ui.muted}>{t.spendsCount(c.spends.length)}</Text>
@@ -140,12 +156,13 @@ export default function CategoryPage() {
           ))}
         </Card>
       )}
+      </>}
 
-      <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/budget/spend", params: { categoryId: cat.id } })}
+      {spendable && <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/budget/spend", params: { categoryId: cat.id } })}
         style={({ pressed }) => [s.tip, pressed && ui.btnPressed]}>
         <Icon name="user-plus" color={colors.owedToMe} />
         <Text style={s.tipText}>{t.debtTip}</Text>
-      </Pressable>
+      </Pressable>}
     </Screen>
   );
 }
