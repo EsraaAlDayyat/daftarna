@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeTxn, manualTxn, paymentFor } from "./ledger";
 import {
-  allocation, isSpendable, setupCategories, barState, repaidLookup, budgetMonth, categoryMonth, coverMove, coverOptions, daysLeft, monthKey, prevMonth, prevMonthStart,
+  allocation, allocatedTo, maxCategoryAmount, isSpendable, setupCategories, barState, repaidLookup, budgetMonth, categoryMonth, coverMove, coverOptions, daysLeft, monthKey, prevMonth, prevMonthStart,
   quickSpends, reorder, rolledToSavings, salaryMonth, spendCost,
   type Category, type Move, type Salary, type Spend,
 } from "./budget";
@@ -217,5 +217,23 @@ describe("fixed categories (جمعية، إيجار)", () => {
     expect(isSpendable({ kind: "savings" })).toBe(true);
     const q = quickSpends([spend("jamiya", 150_000, DEC + 2), spend("coffee", 1_500, DEC + 1)], SARA, cats);
     expect(q.map((x) => x.categoryId)).toEqual(["coffee"]);
+  });
+});
+
+describe("blocking categories over the salary", () => {
+  const cats = [
+    { id: "a", salaryId: "s1", amount: 300_000 },
+    { id: "b", salaryId: "s1", amount: 200_000 },
+    { id: "c", salaryId: "s2", amount: 900_000 },
+  ];
+  it("sums one salary's categories, leaving out the one being edited", () => {
+    expect(allocatedTo(cats, "s1")).toBe(500_000);
+    expect(allocatedTo(cats, "s1", "a")).toBe(200_000);
+    expect(allocatedTo(cats, "s3")).toBe(0);
+  });
+  it("gives what is left of the salary, never below zero", () => {
+    expect(maxCategoryAmount(600_000, cats, "s1")).toBe(100_000);
+    expect(maxCategoryAmount(600_000, cats, "s1", "a")).toBe(400_000);
+    expect(maxCategoryAmount(400_000, cats, "s1")).toBe(0);
   });
 });

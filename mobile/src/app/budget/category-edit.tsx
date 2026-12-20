@@ -1,12 +1,12 @@
 // Add or edit a category (salary owner only): name, monthly amount, kind, position, delete.
 // ?id= edits one; ?salaryId= adds one at the end of that salary.
-import { nextOrder, reorder, type CategoryKind } from "@daftarna/core/budget";
-import { filsToInput, parseJod } from "@daftarna/core/money";
+import { maxCategoryAmount, nextOrder, reorder, type CategoryKind } from "@daftarna/core/budget";
+import { filsToInput, jod, parseJod } from "@daftarna/core/money";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 
-import { Button, Chip, ErrorText, Field, more, Screen, styles as ui } from "@/screens/ui";
+import { Button, Chip, ErrorText, Field, more, Screen, styles as ui, useFocusOnOpen } from "@/screens/ui";
 import { useApp } from "@/session/AppData";
 
 export default function CategoryEdit() {
@@ -19,15 +19,22 @@ export default function CategoryEdit() {
   const [kind, setKind] = useState<CategoryKind>(cat?.kind ?? "variable");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  // A new category: cursor in the name field with the keyboard open
+  const nameRef = useFocusOnOpen(!cat);
 
   if (!budget || !budgetData || !salaryId) {
     return <Screen title={t.newCategory} onBack={() => router.back()} close><Text style={ui.muted}>{t.noCategories}</Text></Screen>;
   }
 
+  // The categories may not go over the salary (ESRAA), so this one can take at most what's left
+  const salary = budgetData.salaries.find((x) => x.id === salaryId);
+  const max = salary ? maxCategoryAmount(salary.amount, budgetData.categories, salaryId, cat?.id) : null;
+
   async function save() {
     const fils = amount.trim() ? parseJod(amount) : 0;
     if (!name.trim()) { setErr(t.nameMissing); return; }
     if (fils === null || fils < 0) { setErr(t.amountMissing); return; }
+    if (max !== null && fils > max && (!cat || fils > cat.amount)) { setErr(t.catOverSalary(jod(max))); return; }
     setErr(""); setBusy(true);
     try {
       const fields = { name: name.trim().slice(0, 40), amount: fils, kind };
@@ -57,9 +64,9 @@ export default function CategoryEdit() {
   return (
     <Screen title={cat ? cat.name : t.newCategory} onBack={() => router.back()} close
       foot={<Button label={t.save} busy={busy} onPress={() => void save()} />}>
-      <Field label={t.categoryName} value={name} onChangeText={(v) => { setName(v); setErr(""); }} maxLength={40} autoFocus={!cat} />
-      <Field label={`${t.categoryAmount} (${t.jod})`} value={amount} onChangeText={(v) => { setAmount(v); setErr(""); }}
-        keyboardType="decimal-pad" placeholder="0.000" ltr />
+      <Field label={t.categoryName} value={name} onChangeText={(v) => { setName(v); setErr(""); }} maxLength={40} ref={nameRef} />
+      <Field label={`${t.categoryAmount} (${t.jod})`} hint={max !== null ? t.catLeft(jod(max)) : undefined} value={amount}
+        onChangeText={(v) => { setAmount(v); setErr(""); }} keyboardType="decimal-pad" placeholder="0.000" ltr />
       {/* Spend from it, or a fixed amount taken off once a month (ESRAA: «جمعية لا يُطرح منها»).
           Savings stays as it was set at the start */}
       {kind !== "savings" && (

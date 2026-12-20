@@ -2,7 +2,7 @@
 import Feather from "@expo/vector-icons/Feather";
 import { avatarColors } from "@daftarna/core/friends";
 import { STRINGS } from "@daftarna/core/i18n";
-import type { ComponentProps, ReactNode } from "react";
+import { useEffect, useRef, type ComponentProps, type ComponentRef, type ReactNode, type Ref } from "react";
 import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type ViewStyle,
@@ -174,14 +174,31 @@ export function Screen({ title, lead, onBack, close, foot, action, children }: {
 }
 
 /** A labelled text box. */
-export function Field({ label, hint, ltr, style, ...input }: ComponentProps<typeof TextInput> & { label: string; hint?: string; ltr?: boolean }) {
+/**
+ * Puts the cursor in a field and opens the keyboard once the screen has slid in.
+ * `autoFocus` alone often runs during a modal's opening animation on Android, so the field
+ * gets the cursor but the keyboard stays closed (ESRAA: «بند جديد» didn't open the keyboard).
+ */
+export function useFocusOnOpen(enabled = true) {
+  const ref = useRef<ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    const id = setTimeout(() => ref.current?.focus(), 350);
+    return () => clearTimeout(id);
+  }, [enabled]);
+  return ref;
+}
+
+export function Field({ label, hint, ltr, style, ref, ...input }: ComponentProps<typeof TextInput> & {
+  label: string; hint?: string; ltr?: boolean; ref?: Ref<ComponentRef<typeof TextInput>>;
+}) {
   return (
     <View style={styles.field}>
       <View style={styles.fieldHead}>
         <Text style={styles.label}>{label}</Text>
         {hint ? <Text style={styles.muted}>{hint}</Text> : null}
       </View>
-      <TextInput placeholderTextColor={colors.textSecondary} accessibilityLabel={label}
+      <TextInput ref={ref} placeholderTextColor={colors.textSecondary} accessibilityLabel={label}
         style={[styles.input, { textAlign: startAlign }, ltr && { writingDirection: "ltr" }, style]} {...input} />
     </View>
   );
