@@ -3,11 +3,11 @@
 import { allocation, nextOrder, setupCategories, type CategoryKind } from "@daftarna/core/budget";
 import { jod, parseJod } from "@daftarna/core/money";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Bar } from "@/screens/budget";
-import { Button, ErrorText, Field, Icon, more, Screen, styles as ui } from "@/screens/ui";
+import { Button, ErrorText, Field, Icon, more, Screen, styles as ui, useFocusOnOpen } from "@/screens/ui";
 import { useApp } from "@/session/AppData";
 import { colors, startAlign } from "@/theme";
 
@@ -16,7 +16,14 @@ interface Row { name: string; kind: CategoryKind; on: boolean; amount: string }
 export default function BudgetSetup() {
   const { t, me, myName, backend, budget, budgetData } = useApp();
   const first = myName.trim().split(/\s+/)[0];
+  // A second salary of mine gets a number, so the two can be told apart
+  const mine = (budgetData?.salaries ?? []).filter((x) => x.owner === me).length;
+  const defaultName = mine ? `${t.salaryNamePh(first)} ${mine + 1}` : t.salaryNamePh(first);
   const [salary, setSalary] = useState("");
+  // ESRAA: name the salary while adding it (راتبي، راتب زوجي، عمل إضافي…)
+  const [salaryName, setSalaryName] = useState(defaultName);
+  const otherRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const salaryRef = useFocusOnOpen();
   const [rows, setRows] = useState<Row[]>(() => t.starterCategories.map((c) => ({ name: c.name, kind: c.kind, on: false, amount: "" })));
   const [other, setOther] = useState("");
   const [err, setErr] = useState("");
@@ -33,17 +40,18 @@ export default function BudgetSetup() {
     if (!name) return;
     setRows((rs) => (rs.some((r) => r.name === name) ? rs.map((r) => (r.name === name ? { ...r, on: true } : r)) : [...rs, { name, kind: "variable", on: true, amount: "" }]));
     setOther("");
+    // Keep the cursor here so the next category can be typed straight away
+    otherRef.current?.focus();
   }
 
   async function save() {
     if (!fils || fils <= 0) { setErr(t.salaryMissing); return; }
     if (!picked.length) { setErr(t.setupNeedOne); return; }
+    if (alloc.over) { setErr(t.setupOverBlock(jod(-alloc.free))); return; }
     setErr(""); setBusy(true);
     try {
       const b = budget ?? await backend.createBudget(t.budgetDefaultName);
-      // A second salary of mine gets a number, so the two can be told apart
-      const mine = (budgetData?.salaries ?? []).filter((x) => x.owner === me).length;
-      const name = mine ? `${t.salaryNamePh(first)} ${mine + 1}` : t.salaryNamePh(first);
+      const name = salaryName.trim().slice(0, 40) || defaultName;
       const s = await backend.addSalary(b.id, { name, amount: fils, payDay: 1, rollToSavings: picked.some((r) => r.kind === "savings") });
       const start = nextOrder(budgetData?.categories ?? [], s.id);
       const cats = setupCategories(s.id, picked.map((r) => ({ name: r.name, kind: r.kind, amount: parseJod(r.amount) ?? 0 })), start);
@@ -59,9 +67,10 @@ export default function BudgetSetup() {
     <Screen title={t.setupTitle} onBack={() => router.back()} close foot={<Button label={t.setupDone} busy={busy} onPress={() => void save()} />}>
       <View style={s.amountBox}>
         <Text style={ui.label}>{t.setupSalaryQ}</Text>
-        <TextInput value={salary} onChangeText={(v) => { setSalary(v); setErr(""); }} keyboardType="decimal-pad" placeholder="0.000"
-          placeholderTextColor={colors.border} style={s.amountInput} accessibilityLabel={`${t.setupSalaryQ} (${t.jod})`} autoFocus />
+        <TextInput ref={salaryRef} value={salary} onChangeText={(v) => { setSalary(v); setErr(""); }} keyboardType="decimal-pad" placeholder="0.000"
+          placeholderTextColor={colors.border} style={s.amountInput} accessibilityLabel={`${t.setupSalaryQ} (${t.jod})`} />
       </View>
+      <Field label={t.salaryName} value={salaryName} onChangeText={setSalaryName} placeholder={defaultName} maxLength={40} />
 
       <Text style={ui.label}>{t.setupPick}</Text>
       <Text style={more.note}>{t.setupKindHint}</Text>
@@ -91,8 +100,8 @@ export default function BudgetSetup() {
 
       <View style={s.otherRow}>
         <View style={ui.fill}>
-          <Field label={t.newCategory} value={other} onChangeText={setOther} placeholder={t.setupOtherPh} maxLength={40}
-            onSubmitEditing={addOther} returnKeyType="done" />
+          <Field ref={otherRef} label={t.newCategory} value={other} onChangeText={setOther} placeholder={t.setupOtherPh} maxLength={40}
+            onSubmitEditing={addOther} returnKeyType="done" submitBehavior="submit" />
         </View>
         <View style={s.addBtn}><Button kind="outline" label={t.setupAdd} onPress={addOther} /></View>
       </View>

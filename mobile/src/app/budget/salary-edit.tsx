@@ -30,6 +30,7 @@ export default function SalaryEdit() {
   async function save() {
     if (!name.trim()) { setErr(t.nameMissing); return; }
     if (!fils || fils <= 0) { setErr(t.salaryMissing); return; }
+    if (alloc.over) { setErr(t.salaryBelowCats(jod(allocated))); return; }
     setErr(""); setBusy(true);
     try {
       // parseJod reads Arabic digits too; a day is a whole number, so take the dinars part

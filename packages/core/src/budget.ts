@@ -326,6 +326,19 @@ export function allocation(salary: Fils, allocated: Fils): Allocation {
   };
 }
 
+/** Sum of a salary's categories, leaving out one (the category being edited). */
+export function allocatedTo(categories: Pick<Category, "id" | "salaryId" | "amount">[], salaryId: string, exceptId?: string): Fils {
+  return categories.reduce((sum, c) => (c.salaryId === salaryId && c.id !== exceptId ? sum + c.amount : sum), 0);
+}
+
+/**
+ * Most a category may take without the categories going over the salary (ESRAA: block it).
+ * Never below zero.
+ */
+export function maxCategoryAmount(salary: Fils, categories: Pick<Category, "id" | "salaryId" | "amount">[], salaryId: string, exceptId?: string): Fils {
+  return Math.max(0, salary - allocatedTo(categories, salaryId, exceptId));
+}
+
 /** Who may change a salary's amount and categories: its owner only (SPEC). */
 export const canEditSalary = (s: Salary, me: Phone) => s.owner === me;
 
