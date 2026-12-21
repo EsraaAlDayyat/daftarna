@@ -608,6 +608,7 @@ const jo = {
   evenTag: "خالصين ✓",
   sortedByOpen: "مرتّبين حسب أكبر مبلغ مفتوح",
   remindWa: "ذكّر بلطف",
+  remindName: (n: string) => `ذكّر ${n} بلطف`,
   openApp: "تعذّر فتح التطبيق",
   // Expo app (phase 4)
   groupsTab: "المجموعات",

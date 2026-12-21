@@ -20,6 +20,7 @@ export default function Home() {
   const mineText = (v: number) => (v > 0 ? `${t.owedShort} ${jod(v)}` : v < 0 ? `${t.oweShort} ${jod(-v)}` : t.notForMe);
   const { owedToMe, iOwe } = friendTotals(friends);
   const net = owedToMe - iOwe;
+  const netText = net > 0 ? `${t.owedShort} ${jod(net)}` : net < 0 ? `${t.oweShort} ${jod(-net)}` : t.evenTag;
   const late = oldestOwedToMe(friends, me);
   const first = myName.trim().split(/\s+/)[0];
 
@@ -39,26 +40,27 @@ export default function Home() {
 
         {backend.mode === "demo" && <Text style={s.demo}>{t.demoBanner}</Text>}
 
-        {/* Net across everyone, then the two sides it comes from */}
-        <View style={s.hero} accessible accessibilityLabel={`${t.netTitle}: ${net > 0 ? t.netMore(jod(net)) : net < 0 ? t.netLess(jod(-net)) : t.netZero} ${t.owedToMe} ${jod(owedToMe)}. ${t.iOwe} ${jod(iOwe)}.`}>
-          <Text style={s.heroLbl}>{t.netTitle}</Text>
+        {/* The two sides come first and big; the net of them is one small line under (Esraa, 2026-12-21) */}
+        <View style={s.hero} accessible accessibilityLabel={`${t.owedToMe} ${jod(owedToMe)}. ${t.iOwe} ${jod(iOwe)}. ${t.netTitle}: ${net > 0 ? t.netMore(jod(net)) : net < 0 ? t.netLess(jod(-net)) : t.netZero}`}>
           {!ready ? <ActivityIndicator color="#FFFFFF" /> : (
             <>
-              <Text style={s.heroAmt}>{jod(Math.abs(net))}</Text>
-              <Text style={s.heroSub}>{net > 0 ? t.netMore(jod(net)) : net < 0 ? t.netLess(jod(-net)) : t.netZero}</Text>
+              <View style={s.heroRow}>
+                <View style={s.heroCell}>
+                  <Text style={s.heroCellLbl} numberOfLines={1}>{t.owedToMe}</Text>
+                  <Text style={s.heroCellAmt} numberOfLines={1} adjustsFontSizeToFit>{jod(owedToMe)}</Text>
+                </View>
+                <View style={s.heroCell}>
+                  <Text style={s.heroCellLbl} numberOfLines={1}>{t.iOwe}</Text>
+                  <Text style={s.heroCellAmt} numberOfLines={1} adjustsFontSizeToFit>{jod(iOwe)}</Text>
+                </View>
+              </View>
+              <View style={s.heroNet}>
+                <Text style={s.heroLbl}>{t.netTitle}</Text>
+                <Text style={s.heroAmt}>{netText}</Text>
+              </View>
+              <Text style={s.heroNote}>{t.netNote}</Text>
             </>
           )}
-          <View style={s.heroRow}>
-            <View style={s.heroCell}>
-              <Text style={s.heroCellLbl}>{t.owedToMe}</Text>
-              <Text style={s.heroCellAmt}>{jod(owedToMe)}</Text>
-            </View>
-            <View style={s.heroCell}>
-              <Text style={s.heroCellLbl}>{t.iOwe}</Text>
-              <Text style={s.heroCellAmt}>{jod(iOwe)}</Text>
-            </View>
-          </View>
-          <Text style={s.heroNote}>{t.netNote}</Text>
         </View>
 
         {/* One way in for everything: a debt, a gift, a shared cost or a bill, with any friends */}
@@ -116,15 +118,15 @@ const s = StyleSheet.create({
   body: { padding: 18, gap: 16, paddingBottom: 32 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   grow: { flex: 1, gap: 2 },
-  hero: { backgroundColor: colors.primary, borderRadius: 24, padding: 20, gap: 6 },
-  heroLbl: { color: "#FFFFFF", opacity: 0.9, fontSize: 15, textAlign: startAlign },
-  heroAmt: { color: "#FFFFFF", fontSize: 36, lineHeight: 48, fontWeight: "800", textAlign: startAlign },
-  heroSub: { color: "#FFFFFF", opacity: 0.9, fontSize: 14, textAlign: startAlign },
-  heroRow: { flexDirection: "row", gap: 10, marginTop: 10 },
-  heroCell: { flex: 1, backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 14, padding: 12, gap: 2 },
-  heroCellLbl: { color: "#FFFFFF", opacity: 0.9, fontSize: 13, textAlign: startAlign },
-  heroCellAmt: { color: "#FFFFFF", fontSize: 18, lineHeight: 28, fontWeight: "800", textAlign: startAlign },
-  heroNote: { color: "#FFFFFF", opacity: 0.8, fontSize: 12, textAlign: startAlign, marginTop: 4 },
+  hero: { backgroundColor: colors.primary, borderRadius: 20, padding: 12, gap: 6 },
+  heroRow: { flexDirection: "row", gap: 10 },
+  heroCell: { flex: 1, backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, gap: 2 },
+  heroCellLbl: { color: "#FFFFFF", fontSize: 17, lineHeight: 26, fontWeight: "700", textAlign: startAlign },
+  heroCellAmt: { color: "#FFFFFF", fontSize: 24, lineHeight: 34, fontWeight: "800", textAlign: startAlign },
+  heroNet: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingHorizontal: 4 },
+  heroLbl: { color: "#FFFFFF", opacity: 0.9, fontSize: 13, textAlign: startAlign },
+  heroAmt: { color: "#FFFFFF", fontSize: 15, lineHeight: 22, fontWeight: "700" },
+  heroNote: { color: "#FFFFFF", opacity: 0.9, fontSize: 12, textAlign: startAlign, paddingHorizontal: 4 },
   quickRow: { flexDirection: "row", gap: 12 },
   quick: {
     flex: 1, minHeight: 72, flexDirection: "row", alignItems: "center", gap: 10, padding: 14,
