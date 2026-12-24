@@ -27,6 +27,7 @@ export default function Groups() {
           <Card>
             <Text style={ui.h2}>{t.noGroupsTitle}</Text>
             <Text style={ui.muted}>{t.noGroupsLine}</Text>
+            <Button kind="link" label={t.guidePages.group.title} onPress={() => router.push({ pathname: "/guide/[topic]", params: { topic: "group" } })} />
           </Card>
         )}
 

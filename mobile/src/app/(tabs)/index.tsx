@@ -8,8 +8,9 @@ import { router } from "expo-router";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { FirstSteps } from "@/screens/FirstSteps";
 import { ago } from "@/screens/format";
-import { Avatar, Button, Card, IconButton, more, Row, styles as ui } from "@/screens/ui";
+import { Avatar, Button, IconButton, more, Row, styles as ui } from "@/screens/ui";
 import { useApp } from "@/session/AppData";
 import { colors, startAlign } from "@/theme";
 
@@ -34,8 +35,11 @@ export default function Home() {
     <SafeAreaView style={s.screen} edges={["top"]}>
       <ScrollView contentContainerStyle={s.body}>
         <View style={s.head}>
-          <Text style={ui.h1} numberOfLines={1}>{t.hi(first)}</Text>
-          <IconButton name="settings" label={t.settings} onPress={() => router.push("/settings")} />
+          <Text style={[ui.h1, s.hi]} numberOfLines={1}>{t.hi(first)}</Text>
+          <View style={s.headBtns}>
+            <IconButton name="help-circle" label={t.guideOpen} onPress={() => router.push("/guide")} />
+            <IconButton name="settings" label={t.settings} onPress={() => router.push("/settings")} />
+          </View>
         </View>
 
         {backend.mode === "demo" && <Text style={s.demo}>{t.demoBanner}</Text>}
@@ -63,6 +67,8 @@ export default function Home() {
           )}
         </View>
 
+        <FirstSteps />
+
         {/* One way in for everything: a debt, a gift, a shared cost or a bill, with any friends */}
         {friends.length > 0 && <Button label={t.addOperation} icon="plus" onPress={() => router.push("/operation")} />}
 
@@ -77,14 +83,6 @@ export default function Home() {
               <Text style={s.remindBtnText}>{t.remindWa}</Text>
             </Pressable>
           </View>
-        )}
-
-        {ready && friends.length === 0 && (
-          <Card>
-            <Text style={ui.h2}>{t.noOneYet}</Text>
-            <Text style={ui.muted}>{t.noFriendsHint}</Text>
-            <Button label={t.addFriendBtn} icon="user-plus" onPress={() => router.push("/add-friend")} />
-          </Card>
         )}
 
         {activity.length > 0 && (
@@ -117,6 +115,8 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   body: { padding: 18, gap: 16, paddingBottom: 32 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  headBtns: { flexDirection: "row", gap: 8 },
+  hi: { flexShrink: 1 },
   grow: { flex: 1, gap: 2 },
   hero: { backgroundColor: colors.primary, borderRadius: 20, padding: 12, gap: 6 },
   heroRow: { flexDirection: "row", gap: 10 },

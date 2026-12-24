@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Avatar, Button, Card, IconButton, styles as ui } from "@/screens/ui";
+import { Avatar, Button, Card, Icon, IconButton, more, Row, styles as ui } from "@/screens/ui";
 import { useApp } from "@/session/AppData";
 import { colors } from "@/theme";
 
@@ -24,6 +24,13 @@ export default function Settings() {
             <Text style={ui.muted}>{ltrIsolate(displayPhone(me))}</Text>
           </View>
         </Card>
+        <Row label={t.guideOpen} onPress={() => router.push("/guide")}>
+          <View style={more.emojiBox}><Icon name="help-circle" color={colors.primary} /></View>
+          <View style={more.grow}>
+            <Text style={ui.name}>{t.guideOpen}</Text>
+            <Text style={ui.muted}>{t.guideOpenHint}</Text>
+          </View>
+        </Row>
         <Card>
           <Text style={ui.label}>{t.privacy}</Text>
           <Text style={ui.muted}>{t.privacyText}</Text>

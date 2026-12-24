@@ -34,3 +34,13 @@ describe("budget words", () => {
     expect([1, 4, 12].map(t.spendsCount)).toEqual(["مصروف واحد", "4 مصاريف", "12 مصروفًا"]);
   });
 });
+
+describe("the in-app guide", () => {
+  it("only names buttons and tabs that exist in the app", () => {
+    const { guidePages, ...rest } = STRINGS.jo;
+    const labels = new Set(Object.values(rest).filter((v) => typeof v === "string"));
+    const quoted = Object.values(guidePages).flatMap((p) => p.steps).flatMap((x) => [...x.matchAll(/«([^»]+)»/g)].map((m) => m[1]));
+    expect(quoted.length).toBeGreaterThan(0);
+    expect(quoted.filter((q) => !labels.has(q))).toEqual([]);
+  });
+});

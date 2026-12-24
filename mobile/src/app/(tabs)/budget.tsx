@@ -25,6 +25,7 @@ export default function BudgetHome() {
             <Text style={ui.h2}>{t.budgetNoneTitle}</Text>
             <Text style={ui.muted}>{t.budgetNoneLine}</Text>
             <Button label={t.budgetCreate} icon="plus" onPress={setup} />
+            <Button kind="link" label={t.guidePages.budget.title} onPress={() => router.push({ pathname: "/guide/[topic]", params: { topic: "budget" } })} />
           </Card>
         </ScrollView>
       </SafeAreaView>
