@@ -760,15 +760,13 @@ const jo = {
   leaveBudgetQ: "مغادرة الميزانية؟ رواتبك ومصاريفك تبقى عند البقية.",
   removeFromBudgetQ: (n: string) => `إزالة ${n} من الميزانية؟`,
 
-  // First steps on Home (Expo app), until all three are done or the card is hidden
-  startFriendHint: "يكفي الاسم، والرقم اختياري",
-  startDebtHint: "الشخص والمبلغ، وعلى شو",
-  startHide: "إخفاء الخطوات",
-  stepDone: "تم",
   // The guide, by topic. Words in «…» are the app's own labels (i18n.test.ts checks them),
   // so rename them here too when a button's name changes.
   guideOpen: "كيف أستخدم دفترنا؟",
-  guideOpenHint: "شرح قصير بالخطوات والأمثلة",
+  guideWatch: "شاهد كيف يعمل دفترنا",
+  guideWatchHint: "فيديو أقل من دقيقة",
+  guideVideo: "فيديو يشرح استخدام دفترنا",
+  guideRead: "أفضّل القراءة",
   guidePick: "اختر ما تريد معرفته.",
   guideExample: "مثال",
   guidePages: {

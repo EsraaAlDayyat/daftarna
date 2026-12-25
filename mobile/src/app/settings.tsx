@@ -25,10 +25,10 @@ export default function Settings() {
           </View>
         </Card>
         <Row label={t.guideOpen} onPress={() => router.push("/guide")}>
-          <View style={more.emojiBox}><Icon name="help-circle" color={colors.primary} /></View>
+          <View style={more.emojiBox}><Icon name="play-circle" color={colors.primary} /></View>
           <View style={more.grow}>
             <Text style={ui.name}>{t.guideOpen}</Text>
-            <Text style={ui.muted}>{t.guideOpenHint}</Text>
+            <Text style={ui.muted}>{t.guideWatchHint}</Text>
           </View>
         </Row>
         <Card>

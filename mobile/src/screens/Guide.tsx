@@ -1,4 +1,4 @@
-// The guide's topics (app/guide). People open it when they need it, from Home, Settings or an empty
+// The guide's topics (app/guide). People open it when they need it, from the video, or from an empty
 // screen; it never opens by itself, because tutorials shown up front are mostly skipped and forgotten.
 import { STRINGS, type Strings } from "@daftarna/core/i18n";
 import { jod } from "@daftarna/core/money";

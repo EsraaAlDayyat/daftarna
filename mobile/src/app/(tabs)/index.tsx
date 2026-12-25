@@ -8,10 +8,10 @@ import { router } from "expo-router";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { FirstSteps } from "@/screens/FirstSteps";
 import { ago } from "@/screens/format";
-import { Avatar, Button, IconButton, more, Row, styles as ui } from "@/screens/ui";
+import { Avatar, Button, Card, Icon, IconButton, more, Row, styles as ui } from "@/screens/ui";
 import { useApp } from "@/session/AppData";
+import { useGuideWatched } from "@/session/guideWatched";
 import { colors, startAlign } from "@/theme";
 
 export default function Home() {
@@ -19,6 +19,7 @@ export default function Home() {
   // Everything lately, inside groups or not: operations added from home have no group page to show them
   const activity = groupActivity(txns, undefined, me);
   const mineText = (v: number) => (v > 0 ? `${t.owedShort} ${jod(v)}` : v < 0 ? `${t.oweShort} ${jod(-v)}` : t.notForMe);
+  const watched = useGuideWatched();
   const { owedToMe, iOwe } = friendTotals(friends);
   const net = owedToMe - iOwe;
   const netText = net > 0 ? `${t.owedShort} ${jod(net)}` : net < 0 ? `${t.oweShort} ${jod(-net)}` : t.evenTag;
@@ -35,11 +36,8 @@ export default function Home() {
     <SafeAreaView style={s.screen} edges={["top"]}>
       <ScrollView contentContainerStyle={s.body}>
         <View style={s.head}>
-          <Text style={[ui.h1, s.hi]} numberOfLines={1}>{t.hi(first)}</Text>
-          <View style={s.headBtns}>
-            <IconButton name="help-circle" label={t.guideOpen} onPress={() => router.push("/guide")} />
-            <IconButton name="settings" label={t.settings} onPress={() => router.push("/settings")} />
-          </View>
+          <Text style={ui.h1} numberOfLines={1}>{t.hi(first)}</Text>
+          <IconButton name="settings" label={t.settings} onPress={() => router.push("/settings")} />
         </View>
 
         {backend.mode === "demo" && <Text style={s.demo}>{t.demoBanner}</Text>}
@@ -67,7 +65,13 @@ export default function Home() {
           )}
         </View>
 
-        <FirstSteps />
+        {!watched && (
+          <Row label={`${t.guideWatch}، ${t.guideWatchHint}`} onPress={() => router.push("/guide")}>
+            <Icon name="play-circle" color={colors.primary} />
+            <Text style={[ui.name, ui.fill]}>{t.guideWatch}</Text>
+            <Text style={ui.muted}>{t.guideWatchHint}</Text>
+          </Row>
+        )}
 
         {/* One way in for everything: a debt, a gift, a shared cost or a bill, with any friends */}
         {friends.length > 0 && <Button label={t.addOperation} icon="plus" onPress={() => router.push("/operation")} />}
@@ -83,6 +87,14 @@ export default function Home() {
               <Text style={s.remindBtnText}>{t.remindWa}</Text>
             </Pressable>
           </View>
+        )}
+
+        {ready && friends.length === 0 && (
+          <Card>
+            <Text style={ui.h2}>{t.noOneYet}</Text>
+            <Text style={ui.muted}>{t.noFriendsHint}</Text>
+            <Button label={t.addFriendBtn} icon="user-plus" onPress={() => router.push("/add-friend")} />
+          </Card>
         )}
 
         {activity.length > 0 && (
@@ -115,8 +127,6 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   body: { padding: 18, gap: 16, paddingBottom: 32 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  headBtns: { flexDirection: "row", gap: 8 },
-  hi: { flexShrink: 1 },
   grow: { flex: 1, gap: 2 },
   hero: { backgroundColor: colors.primary, borderRadius: 20, padding: 12, gap: 6 },
   heroRow: { flexDirection: "row", gap: 10 },
