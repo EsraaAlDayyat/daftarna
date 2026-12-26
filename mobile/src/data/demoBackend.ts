@@ -6,7 +6,7 @@ import type { Budget, Category, Salary, Spend } from "@daftarna/core/budget";
 import { makeTxn, type NewTxn, type Txn } from "@daftarna/core/ledger";
 import { groupAdmin, joinRequestId } from "@daftarna/core/invite";
 import type { Phone } from "@daftarna/core/phone";
-import type { RawReceipt } from "@daftarna/core/receipt";
+import { SAMPLE_RECEIPT } from "@daftarna/core/sampleReceipt";
 
 import type { NativeBackend } from "./nativeBackend";
 
@@ -337,7 +337,10 @@ export function createDemoBackend(): NativeBackend {
       save();
     },
 
-    readReceipt: (): Promise<RawReceipt> => unsupported(),
+    async readReceipt() {
+      await new Promise((r) => setTimeout(r, 1200));
+      return SAMPLE_RECEIPT;
+    },
     async pushState(): Promise<PushState> { return "unsupported"; },
     async enablePush(): Promise<PushState> { return "unsupported"; },
   };

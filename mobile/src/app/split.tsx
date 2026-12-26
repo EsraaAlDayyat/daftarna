@@ -1,23 +1,27 @@
 // Split a bill: items and prices, who was there, who had what, then each person's share.
-// Reading the bill from a photo needs the camera, which comes with the next app build (phase 5),
-// so for now the items are typed. From an order, each person's line starts as their item.
+// The items come from a photo of the bill (camera, or a saved picture such as a screenshot) or are
+// typed. When typed for an order, each person's line starts as their item.
 import { balanceAfter } from "@daftarna/core/friends";
 import type { NewTxn, Txn } from "@daftarna/core/ledger";
+import { eatersFromReceipt, readerIds } from "@daftarna/core/match";
+import { num } from "@daftarna/core/locale";
 import { waTxnMessage } from "@daftarna/core/messages";
-import { jod, parseJod, filsToInput } from "@daftarna/core/money";
+import { filsToInput, jod, parseJod, type Fils } from "@daftarna/core/money";
 import { isLocalId, normalizePhone, type Phone } from "@daftarna/core/phone";
+import { normalizeReceipt } from "@daftarna/core/receipt";
 import { billTotal, extraKindOf, splitBill, validateSplit, type BillExtras, type BillItem } from "@daftarna/core/split";
 import { router, useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { getBillPhoto, type PhotoSource } from "@/screens/billPhoto";
 import { SendRow } from "@/screens/SendRow";
 import { Avatar, Button, Chip, ErrorText, Field, Icon, more, Row, Screen, styles as ui } from "@/screens/ui";
 import { useApp } from "@/session/AppData";
 import { colors, startAlign } from "@/theme";
 
-type Step = "items" | "people" | "assign" | "summary" | "done";
-interface EditItem { id: string; name: string; price: string }
+type Step = "source" | "reading" | "items" | "people" | "assign" | "summary" | "done";
+interface EditItem { id: string; name: string; qty: number; price: string }
 type ExtrasStr = Record<keyof BillExtras, string>;
 const STEPS: Step[] = ["items", "people", "assign", "summary"];
 
@@ -35,14 +39,17 @@ export default function Split() {
 
   // From an order: one item per person's line, already marked as theirs
   const [start] = useState(() => {
-    const items: EditItem[] = order ? orderPeople.map((p) => ({ id: newId(), name: order.lines[p].trim().slice(0, 60), price: "" })) : [];
+    const items: EditItem[] = order ? orderPeople.map((p) => ({ id: newId(), name: order.lines[p].trim().slice(0, 60), qty: 1, price: "" })) : [];
     const eaters: Record<string, Phone[]> = Object.fromEntries(items.map((it, i) => [it.id, [orderPeople[i]]]));
-    return { items: items.length ? items : [{ id: newId(), name: "", price: "" }], eaters };
+    return { items: items.length ? items : [{ id: newId(), name: "", qty: 1, price: "" }], eaters };
   });
-  const [step, setStep] = useState<Step>("items");
+  const [step, setStep] = useState<Step>("source");
   const [restaurant, setRestaurant] = useState("");
   const [items, setItems] = useState<EditItem[]>(start.items);
   const [extras, setExtras] = useState<ExtrasStr>({ tax: "", service: "", delivery: "", discount: "" });
+  const [printedTotal, setPrintedTotal] = useState<Fils>(0);
+  const [readNote, setReadNote] = useState("");
+  const [fromPhoto, setFromPhoto] = useState(false);
   const [present, setPresent] = useState<Phone[]>(() =>
     order ? [me, ...orderPeople.filter((p) => p !== me)]
       : group ? [me, ...group.members.filter((p) => p !== me)] : [me]);
@@ -53,13 +60,14 @@ export default function Split() {
   const [err, setErr] = useState("");
   const [made, setMade] = useState<Txn[]>([]);
   const [showMissing, setShowMissing] = useState(false);
+  const reads = useRef(0); // which photo reading is the current one
   const [np, setNp] = useState({ name: "", phone: "", open: false, err: "" });
 
   const nameOf = (p: Phone) => p === me ? t.meNamed(myName)
     : friends.find((f) => f.phone === p)?.name ?? group?.names[p] ?? extraPeople.find((x) => x.phone === p)?.name ?? p;
   const shortName = (p: Phone) => (p === me ? t.me : nameOf(p));
 
-  const billItems: BillItem[] = useMemo(() => items.map((i) => ({ id: i.id, name: i.name.trim() || t.theItem, qty: 1, price: parseJod(i.price) ?? -1 })), [items, t]);
+  const billItems: BillItem[] = useMemo(() => items.map((i) => ({ id: i.id, name: i.name.trim() || t.theItem, qty: i.qty, price: parseJod(i.price) ?? -1 })), [items, t]);
   const billExtras: BillExtras = useMemo(() => ({
     tax: parseJod(extras.tax) ?? 0, service: parseJod(extras.service) ?? 0,
     delivery: parseJod(extras.delivery) ?? 0, discount: parseJod(extras.discount) ?? 0,
@@ -70,7 +78,7 @@ export default function Split() {
 
   // ---- Items ----
   const updItem = (id: string, patch: Partial<EditItem>) => setItems((it) => it.map((i) => (i.id === id ? { ...i, ...patch } : i)));
-  const addItem = () => setItems((it) => [...it, { id: newId(), name: "", price: "" }]);
+  const addItem = () => setItems((it) => [...it, { id: newId(), name: "", qty: 1, price: "" }]);
   const pct = (k: "tax" | "service", p: number) => {
     const base = k === "tax" ? subtotal + billExtras.service : subtotal;
     setExtras((e) => ({ ...e, [k]: filsToInput(Math.round((base * p) / 100)) }));
@@ -96,6 +104,62 @@ export default function Split() {
     if (total < 0) { setErr(t.discountTooBig); return; }
     setItems((it) => it.filter((i) => (parseJod(i.price) ?? 0) > 0));
     setErr(""); setStep("people");
+  }
+
+  // ---- Bill photo ----
+  async function readPhoto(from: PhotoSource) {
+    setErr("");
+    let run = reads.current;
+    let photo;
+    // From here "back" moves reads.current on, which drops the photo at any point below
+    const onPicked = () => { run = ++reads.current; setErr(""); setStep("reading"); };
+    try { photo = await getBillPhoto(from, onPicked); }
+    catch {
+      if (run === reads.current) { setStep("source"); setErr(t.photoFailed); }
+      return;
+    }
+    if (run !== reads.current) return;
+    if (photo === "denied") { setErr(t.cameraDenied); return; }
+    if (!photo) return; // closed the camera or the gallery
+    try {
+      // With an order, tell the reader who wanted what (short ids instead of phone numbers)
+      const ids = readerIds(orderPeople);
+      const sent = order ? orderPeople.map((p, i) => ({ id: ids[i], text: order.lines[p] })) : [];
+      const raw = await backend.readReceipt(photo, sent.length ? sent : undefined);
+      if (run !== reads.current) return;
+      const r = normalizeReceipt(raw, newId, ids);
+      if (!raw.readable || !r.items.length) { readFailed(); return; }
+      const who = order ? eatersFromReceipt(r, orderPeople, order.lines) : {};
+      const matched = Object.values(who).some((w) => w.length > 0);
+      const ex = (f: Fils) => (f ? filsToInput(f) : "");
+      setEaters(who);
+      setRestaurant(r.restaurant);
+      setItems(r.items.map((i) => ({ id: i.id, name: i.name, qty: i.qty, price: filsToInput(i.price) })));
+      setExtras({ tax: ex(r.extras.tax), service: ex(r.extras.service), delivery: ex(r.extras.delivery), discount: ex(r.extras.discount) });
+      setPrintedTotal(r.printedTotal);
+      setFromPhoto(true);
+      setReadNote(matched ? t.matchedNote : backend.mode === "demo" ? t.demoReadNote : t.readNote);
+      setStep("items");
+    } catch {
+      if (run === reads.current) readFailed();
+    }
+  }
+  function readFailed() {
+    // Don't leave an earlier photo's bill under "couldn't read it"; typed items stay
+    if (fromPhoto) {
+      setItems(start.items);
+      setEaters(start.eaters);
+      setRestaurant("");
+      setExtras({ tax: "", service: "", delivery: "", discount: "" });
+      setPrintedTotal(0);
+      setFromPhoto(false);
+    }
+    startManual(t.readFailed);
+  }
+  function startManual(note = "") {
+    setErr("");
+    setReadNote(note);
+    setStep("items");
   }
 
   // ---- Who was there ----
@@ -157,15 +221,21 @@ export default function Split() {
   // After saving, land on the group (the order screen behind this one is closed now)
   const finish = () => (group ? router.dismissTo({ pathname: "/group/[id]", params: { id: group.id } }) : router.back());
   const idx = STEPS.indexOf(step);
-  const back = () => (idx > 0 ? (setErr(""), setStep(STEPS[idx - 1])) : router.back());
+  const back = () => {
+    if (step === "source") { router.back(); return; }
+    reads.current++; // leaving while a photo is being read: ignore its answer
+    setErr("");
+    setStep(idx > 0 ? STEPS[idx - 1] : "source");
+  };
   const titles: Record<Step, string> = {
-    items: group ? t.splitIn(group.name) : t.items, people: t.whoWasThere, assign: t.whoHadWhat, summary: t.summary, done: t.done,
+    source: group ? t.splitIn(group.name) : t.split, reading: t.reading, items: t.items, people: t.whoWasThere, assign: t.whoHadWhat, summary: t.summary, done: t.done,
   };
   const pool = group ? group.members.filter((p) => p !== me) : friends.map((f) => f.phone);
   const candidates: Phone[] = [me, ...pool, ...extraPeople.map((x) => x.phone).filter((p) => !pool.includes(p))];
 
   const foot =
-    step === "items" ? <Button label={t.nextPeople} onPress={itemsNext} />
+    step === "source" || step === "reading" ? null
+    : step === "items" ? <Button label={t.nextPeople} onPress={itemsNext} />
     : step === "people" ? <Button label={t.nextAssign} onPress={peopleNext} />
     : step === "assign" ? <Button label={missing.length ? t.left(missing.length) : t.nextSummary}
         onPress={() => (missing.length ? setShowMissing(true) : (setErr(""), setStep("summary")))} />
@@ -173,16 +243,33 @@ export default function Split() {
     : <Button label={t.seeAccounts} onPress={finish} />;
 
   return (
-    <Screen title={titles[step]} close={step === "items" || step === "done"} onBack={step === "done" ? finish : back} foot={foot}>
+    <Screen title={titles[step]} close={step === "source" || step === "done"} onBack={step === "done" ? finish : back} foot={foot}>
       {idx >= 0 && (
         <View style={s.steps} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {STEPS.map((x, i) => <View key={x} style={[s.dot, i <= idx && s.dotOn]} />)}
         </View>
       )}
 
+      {step === "source" && (
+        <>
+          <Button icon="camera" label={t.takePhoto} onPress={() => void readPhoto("camera")} />
+          <Button kind="outline" icon="image" label={t.uploadPhoto} onPress={() => void readPhoto("library")} />
+          <Button kind="outline" icon="edit-2" label={t.typeIt} onPress={() => startManual()} />
+          <Text style={more.note}>{t.sourceNote}</Text>
+        </>
+      )}
+
+      {step === "reading" && (
+        <View style={s.reading} accessibilityLiveRegion="polite">
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={ui.name}>{t.reading}</Text>
+          <Text style={ui.muted}>{t.readingHint}</Text>
+        </View>
+      )}
+
       {step === "items" && (
         <>
-          <View style={s.soon}><Icon name="camera" size={18} color="#8A5A00" /><Text style={[more.note, s.fill]}>{t.photoSoon}</Text></View>
+          {readNote ? <Text style={s.banner}>{readNote}</Text> : null}
           <Field label={t.restaurant} value={restaurant} onChangeText={setRestaurant} placeholder={t.restaurantPh} maxLength={60} />
           {items.map((i, n) => (
             <View key={i.id} style={s.item}>
@@ -213,6 +300,9 @@ export default function Split() {
             <View style={more.sum}><Text style={ui.muted}>{t.itemsTotal}</Text><Text style={more.amt}>{jod(subtotal)}</Text></View>
             <View style={[more.sum, more.sumTotal]}><Text style={ui.name}>{t.total}</Text><Text style={more.amt}>{jod(total)}</Text></View>
           </View>
+          {printedTotal > 0 && Math.abs(printedTotal - total) > 5 && (
+            <Text style={more.warn}>{t.totalMismatch(jod(printedTotal), jod(total))}</Text>
+          )}
         </>
       )}
 
@@ -245,7 +335,7 @@ export default function Split() {
             return (
               <View key={i.id} style={[s.assign, showMissing && !who.length && s.missing]}>
                 <View style={more.between}>
-                  <Text style={[ui.name, s.fill]} numberOfLines={2}>{i.name}</Text>
+                  <Text style={[ui.name, s.fill]} numberOfLines={2}>{i.name}{i.qty > 1 ? ` ×${num(i.qty)}` : ""}</Text>
                   <Text style={more.amt}>{jod(i.price)}</Text>
                 </View>
                 <View style={more.wrap}>
@@ -309,7 +399,8 @@ const s = StyleSheet.create({
   steps: { flexDirection: "row", gap: 6 },
   dot: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },
   dotOn: { backgroundColor: colors.primary },
-  soon: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: 12, backgroundColor: "#FFF4E3" },
+  banner: { fontSize: 14, lineHeight: 21, padding: 12, borderRadius: 12, overflow: "hidden", color: colors.text, backgroundColor: colors.owedToMeBg, textAlign: startAlign },
+  reading: { alignItems: "center", gap: 10, paddingVertical: 64 },
   item: { flexDirection: "row", alignItems: "center", gap: 8 },
   itemName: { flex: 1, fontSize: 16, minHeight: 48, textAlign: startAlign },
   price: { width: 104, fontSize: 16, minHeight: 48, writingDirection: "ltr", textAlign: startAlign },

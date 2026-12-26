@@ -12,7 +12,7 @@ import { Avatar } from "./Avatar";
 import { Camera, ImageIc, Pen, WhatsApp } from "./icons";
 import { balanceAfter } from "@daftarna/core/friends";
 import { newId, shrinkImage } from "./util";
-import { matchOrders } from "@daftarna/core/match";
+import { eatersFromReceipt, readerIds } from "@daftarna/core/match";
 import { useDialect } from "./i18n";
 import { num } from "@daftarna/core/locale";
 
@@ -39,6 +39,7 @@ export function SplitFlow({ onClose, onDone, groupId, orderId }: {
   const [extras, setExtras] = useState<ExtrasStr>({ tax: "", service: "", delivery: "", discount: "" });
   const [printedTotal, setPrintedTotal] = useState<Fils>(0);
   const [readNote, setReadNote] = useState("");
+  const [fromPhoto, setFromPhoto] = useState(false);
   // In a group, everyone starts as present; untick whoever wasn't there
   const [present, setPresent] = useState<Phone[]>(() =>
     order ? [me, ...orderPeople.filter((p) => p !== me)]
@@ -70,7 +71,7 @@ export function SplitFlow({ onClose, onDone, groupId, orderId }: {
     setStep("reading"); setErr("");
     try {
       // With an order, tell the reader who wanted what (short ids instead of phone numbers)
-      const ids = orderPeople.map((_, i) => `p${i + 1}`);
+      const ids = readerIds(orderPeople);
       const sent = order ? orderPeople.map((p, i) => ({ id: ids[i], text: order.lines[p] })) : [];
       const raw = await backend.readReceipt(await shrinkImage(file), sent.length ? sent : undefined);
       if (!raw.readable) throw new Error("unreadable");
@@ -78,14 +79,8 @@ export function SplitFlow({ onClose, onDone, groupId, orderId }: {
       if (!r.items.length) throw new Error("empty");
       let matched = false;
       if (order) {
-        const byId = Object.fromEntries(ids.map((id, i) => [id, orderPeople[i]]));
-        const guess = matchOrders(r.items, Object.fromEntries(orderPeople.map((p) => [p, order.lines[p]])));
-        const pre: Record<string, Phone[]> = {};
-        for (const it of r.items) {
-          const fromReader = (r.who[it.id] ?? []).map((id) => byId[id]).filter(Boolean);
-          pre[it.id] = fromReader.length ? fromReader : guess[it.id] ?? [];
-          if (pre[it.id].length) matched = true;
-        }
+        const pre = eatersFromReceipt(r, orderPeople, order.lines);
+        matched = Object.values(pre).some((w) => w.length > 0);
         setEaters(pre);
       }
       setRestaurant(r.restaurant);
@@ -93,9 +88,19 @@ export function SplitFlow({ onClose, onDone, groupId, orderId }: {
       const ex = (f: Fils) => (f ? filsToInput(f) : "");
       setExtras({ tax: ex(r.extras.tax), service: ex(r.extras.service), delivery: ex(r.extras.delivery), discount: ex(r.extras.discount) });
       setPrintedTotal(r.printedTotal);
+      setFromPhoto(true);
       setReadNote(matched ? t.matchedNote : backend.mode === "demo" ? t.demoReadNote : t.readNote);
       setStep("items");
     } catch {
+      // Don't leave an earlier photo's bill under "couldn't read it"; typed items stay
+      if (fromPhoto) {
+        setItems([{ id: newId(), name: "", qty: 1, price: "" }]);
+        setEaters({});
+        setRestaurant("");
+        setExtras({ tax: "", service: "", delivery: "", discount: "" });
+        setPrintedTotal(0);
+        setFromPhoto(false);
+      }
       startManual(t.readFailed);
     }
   }
