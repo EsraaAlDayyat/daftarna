@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import {
   assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { doc, getDoc, getDocs, collection, query, where, serverTimestamp, setDoc, updateDoc, deleteDoc, writeBatch } from "firebase/firestore";
+import { doc, getDoc, getDocs, collection, query, where, serverTimestamp, setDoc, updateDoc, deleteDoc, runTransaction, writeBatch } from "firebase/firestore";
 
 const S = "+962791111111", A = "+962782222222", L = "+962773333333";
 let env: RulesTestEnvironment;
@@ -199,14 +199,14 @@ describe("groups", () => {
     await assertFails(getDocs(query(collection(as("l", L), "groups"), where("members", "array-contains", S))));
   });
 
-  it("someone with the link can join, but only as themselves", async () => {
+  it("someone with the link can read the group, but can't add themselves", async () => {
     await seed();
     const dbL = as("l", L);
     await assertSucceeds(getDoc(doc(dbL, "groups/g1")));
     await assertFails(updateDoc(doc(dbL, "groups/g1"), { members: [S, A], names: { [S]: "سارة", [A]: "أحمد" } }));
     await assertFails(updateDoc(doc(dbL, "groups/g1"), { members: [S, L], names: { [S]: "x", [L]: "لينا" } }));
     await assertFails(updateDoc(doc(dbL, "groups/g1"), { members: [S, L], names: { [S]: "سارة", [L]: "لينا" }, name: "غير" }));
-    await assertSucceeds(updateDoc(doc(dbL, "groups/g1"), { members: [S, L], names: { [S]: "سارة", [L]: "لينا" } }));
+    await assertFails(updateDoc(doc(dbL, "groups/g1"), { members: [S, L], names: { [S]: "سارة", [L]: "لينا" } }));
   });
 
   it("only the creator can take others out, and names must match members", async () => {
@@ -215,6 +215,70 @@ describe("groups", () => {
     await assertFails(updateDoc(doc(as("a", A), "groups/g1"), { members: [A], names: { [A]: "أحمد" } }));
     await assertFails(updateDoc(doc(as("s", S), "groups/g1"), { members: [S, A, L], names: { [S]: "سارة", [A]: "أحمد" } }));
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "groups/g1")));
+  });
+});
+
+describe("join requests", () => {
+  const rid = `g1_${L}`;
+  const req = (o: Record<string, unknown> = {}) => ({
+    groupId: "g1", groupName: "الشلة", groupEmoji: "🍕", phone: L, name: "لينا", admin: S, createdAt: serverTimestamp(), ...o,
+  });
+  const seedGroup = (members: string[]) => env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), "groups/g1"), {
+      name: "الشلة", emoji: "🍕", members, names: Object.fromEntries(members.map((m) => [m, "اسم"])), createdBy: S, createdAt: new Date(),
+    });
+  });
+  beforeEach(() => seedGroup([S, A]));
+
+  it("someone with the link asks as themselves, once, and to the real admin", async () => {
+    const dbL = as("l", L);
+    await assertSucceeds(getDoc(doc(dbL, "joinRequests", rid)));
+    await assertFails(setDoc(doc(dbL, "joinRequests", "other"), req()));
+    await assertFails(setDoc(doc(dbL, "joinRequests", rid), req({ admin: A })));
+    await assertFails(setDoc(doc(dbL, "joinRequests", rid), req({ groupName: "غير" })));
+    await assertFails(setDoc(doc(dbL, "joinRequests", `g1_${A}`), req({ phone: A })));
+    await assertFails(setDoc(doc(as("a", A), "joinRequests", `g1_${A}`), req({ phone: A })));
+    await assertSucceeds(setDoc(doc(dbL, "joinRequests", rid), req()));
+    await assertFails(setDoc(doc(dbL, "joinRequests", rid), req({ name: "غيرها" })));
+  });
+
+  it("once the creator has left, the longest-standing member decides", async () => {
+    await seedGroup([A]);
+    await assertFails(setDoc(doc(as("l", L), "joinRequests", rid), req()));
+    await assertSucceeds(setDoc(doc(as("l", L), "joinRequests", rid), req({ admin: A })));
+  });
+
+  it("only the admin and the person asking see it", async () => {
+    await setDoc(doc(as("l", L), "joinRequests", rid), req());
+    const list = (uid: string, phone: string, field: string, v: string) =>
+      getDocs(query(collection(as(uid, phone), "joinRequests"), where(field, "==", v)));
+    await assertSucceeds(list("s", S, "admin", S));
+    await assertSucceeds(list("l", L, "phone", L));
+    await assertFails(list("a", A, "admin", S));
+    await assertFails(getDoc(doc(as("a", A), "joinRequests", rid)));
+    await assertFails(deleteDoc(doc(as("a", A), "joinRequests", rid)));
+  });
+
+  it("the admin approves in one transaction; the person asking can't approve themselves", async () => {
+    await setDoc(doc(as("l", L), "joinRequests", rid), req());
+    const approve = (uid: string, phone: string) => {
+      const db = as(uid, phone);
+      return runTransaction(db, async (tx) => {
+        await tx.get(doc(db, "groups/g1"));
+        await tx.get(doc(db, "joinRequests", rid));
+        tx.delete(doc(db, "joinRequests", rid));
+        tx.update(doc(db, "groups/g1"), { members: [S, A, L], names: { [S]: "اسم", [A]: "اسم", [L]: "لينا" } });
+      });
+    };
+    await assertFails(approve("l", L));
+    await assertSucceeds(approve("s", S));
+  });
+
+  it("the admin can decline, and the person asking can take it back", async () => {
+    await setDoc(doc(as("l", L), "joinRequests", rid), req());
+    await assertSucceeds(deleteDoc(doc(as("s", S), "joinRequests", rid)));
+    await setDoc(doc(as("l", L), "joinRequests", rid), req());
+    await assertSucceeds(deleteDoc(doc(as("l", L), "joinRequests", rid)));
   });
 });
 

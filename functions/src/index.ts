@@ -8,7 +8,7 @@ import { defineSecret, defineString } from "firebase-functions/params";
 import { logger } from "firebase-functions";
 import type { Txn } from "../../packages/core/src/ledger";
 import { readReceiptWithClaude, ReceiptError } from "./receipt";
-import { commentPayload, pushPayload, recipientsOf } from "./notify";
+import { commentPayload, joinRequestPayload, pushPayload, recipientsOf } from "./notify";
 
 initializeApp();
 setGlobalOptions({ region: "europe-west1", maxInstances: 5 });
@@ -116,4 +116,11 @@ export const notifyOnComment = onDocumentCreated("comments/{id}", async (event) 
     String(c.txnId),
   );
   for (const phone of (c.parties as string[]).filter((p) => p !== c.by)) await pushTo(phone, payload);
+});
+
+/** Tells a group's admin that someone asks to join. */
+export const notifyOnJoinRequest = onDocumentCreated("joinRequests/{id}", async (event) => {
+  const r = event.data?.data();
+  if (!r) return;
+  await pushTo(String(r.admin), joinRequestPayload({ name: r.name, groupName: r.groupName }, event.params.id));
 });

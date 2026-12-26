@@ -151,8 +151,8 @@ service cloud.firestore {
 
     // ───── Groups ─────
     // The document ID is random and works as the invite link: anyone signed in
-    // who has the link can read the group and add themselves. Members can add
-    // others and rename the group. Nobody can be removed yet.
+    // who has the link can read the group and ask to join (joinRequests below).
+    // Only members add people, so the link alone never lets anyone in.
     function validGroup(d) {
       return d.keys().hasOnly(['name', 'emoji', 'members', 'names', 'createdBy', 'createdAt'])
         && validName(d.name)
@@ -171,16 +171,9 @@ service cloud.firestore {
       allow update: if signedIn() && validGroup(request.resource.data)
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.createdAt == resource.data.createdAt
-        && (isLeaving() || isCreatorRemoving() || request.resource.data.members.hasAll(resource.data.members))
-        && (isLeaving() || isCreatorRemoving() || 
+        && (isLeaving() || isCreatorRemoving()
           // A member can add people and edit the group
-          me() in resource.data.members
-          // Someone with the link can only add themselves
-          || (request.resource.data.members.toSet().difference(resource.data.members.toSet()) == [me()].toSet()
-              && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([me()])
-              && request.resource.data.name == resource.data.name
-              && request.resource.data.emoji == resource.data.emoji)
-        );
+          || (me() in resource.data.members && request.resource.data.members.hasAll(resource.data.members)));
       // Whoever created it, or the last one still in it
       allow delete: if signedIn() && (resource.data.createdBy == me() || resource.data.members == [me()]);
 
@@ -200,6 +193,33 @@ service cloud.firestore {
           && request.resource.data.members.size() == resource.data.members.size() - 1
           && request.resource.data.name == resource.data.name
           && request.resource.data.emoji == resource.data.emoji;
+      }
+    }
+
+    // ───── Requests to join a group from its invite link ─────
+    // One per person per group. Only the person asking and the group's admin see it.
+    // Approving = a member adds them to the group and deletes this, in one transaction.
+    match /joinRequests/{id} {
+      // A missing one can be read, so asking twice can be noticed
+      allow get: if signedIn() && (resource == null || resource.data.phone == me() || resource.data.admin == me());
+      allow list: if signedIn() && (resource.data.phone == me() || resource.data.admin == me());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['groupId', 'groupName', 'groupEmoji', 'phone', 'name', 'admin', 'createdAt'])
+        && request.resource.data.phone == me()
+        && request.resource.data.groupId is string
+        && id == request.resource.data.groupId + '_' + me()
+        && validName(request.resource.data.name)
+        && request.resource.data.createdAt == request.time
+        && matchesGroup(request.resource.data);
+      allow update: if false;
+      allow delete: if signedIn() && (resource.data.phone == me() || resource.data.admin == me());
+
+      function matchesGroup(d) {
+        let g = get(/databases/$(database)/documents/groups/$(d.groupId)).data;
+        return !(me() in g.members)
+          && d.groupName == g.name && d.groupEmoji == g.emoji
+          // The creator decides, or the longest-standing member once they've left (groupAdmin in core/invite.ts)
+          && d.admin == (g.createdBy in g.members ? g.createdBy : g.members[0]);
       }
     }
 
