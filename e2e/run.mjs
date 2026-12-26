@@ -186,6 +186,24 @@ check(await sara.locator(".warn").isVisible(), "warns when items don't add up to
 await sara.getByLabel("سعر حمص بيروتي").fill("1.750");
 check((await sara.locator(".warn").count()) === 0, "warning clears after the fix");
 
+// A second photo that can't be read must not leave the first bill on screen
+const billPhoto = { name: "bill.png", mimeType: "image/png", buffer: onePixelPng };
+const again = async () => {
+  await sara.getByRole("dialog").getByRole("button", { name: "رجوع" }).click();
+  await sara.locator("input[type=file]").nth(1).setInputFiles(billPhoto);
+};
+await sara.evaluate(() => { // the demo reader waits 1200 ms: make that wait fail
+  window.__setTimeout = window.setTimeout;
+  window.setTimeout = (f, ms, ...a) => { if (ms === 1200) throw new Error("reader down"); return window.__setTimeout(f, ms, ...a); };
+});
+await again();
+await sara.getByText("تعذّرت قراءة الفاتورة").first().waitFor();
+check(await sara.locator("#rest").inputValue() === "" && (await sara.locator(".item-edit").count()) === 1 && await sara.locator("#ex-tax").inputValue() === "",
+  "an unreadable second photo clears the first bill");
+await sara.evaluate(() => { window.setTimeout = window.__setTimeout; });
+await again();
+await sara.getByLabel("سعر حمص بيروتي").waitFor();
+
 await sara.getByRole("button", { name: "التالي: الحاضرون" }).click();
 check(await sara.getByRole("button", { name: "أحمد", exact: true }).getAttribute("aria-pressed") === "true", "group members start as present");
 await sara.getByRole("button", { name: "+ شخص جديد" }).click();
