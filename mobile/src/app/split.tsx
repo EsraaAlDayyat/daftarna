@@ -49,6 +49,7 @@ export default function Split() {
   const [extras, setExtras] = useState<ExtrasStr>({ tax: "", service: "", delivery: "", discount: "" });
   const [printedTotal, setPrintedTotal] = useState<Fils>(0);
   const [readNote, setReadNote] = useState("");
+  const [fromPhoto, setFromPhoto] = useState(false);
   const [present, setPresent] = useState<Phone[]>(() =>
     order ? [me, ...orderPeople.filter((p) => p !== me)]
       : group ? [me, ...group.members.filter((p) => p !== me)] : [me]);
@@ -108,12 +109,18 @@ export default function Split() {
   // ---- Bill photo ----
   async function readPhoto(from: PhotoSource) {
     setErr("");
+    let run = reads.current;
     let photo;
-    try { photo = await getBillPhoto(from, () => setStep("reading")); }
-    catch { setStep("source"); setErr(t.photoFailed); return; }
+    // From here "back" moves reads.current on, which drops the photo at any point below
+    const onPicked = () => { run = ++reads.current; setErr(""); setStep("reading"); };
+    try { photo = await getBillPhoto(from, onPicked); }
+    catch {
+      if (run === reads.current) { setStep("source"); setErr(t.photoFailed); }
+      return;
+    }
+    if (run !== reads.current) return;
     if (photo === "denied") { setErr(t.cameraDenied); return; }
     if (!photo) return; // closed the camera or the gallery
-    const run = ++reads.current;
     try {
       // With an order, tell the reader who wanted what (short ids instead of phone numbers)
       const ids = readerIds(orderPeople);
@@ -121,7 +128,7 @@ export default function Split() {
       const raw = await backend.readReceipt(photo, sent.length ? sent : undefined);
       if (run !== reads.current) return;
       const r = normalizeReceipt(raw, newId, ids);
-      if (!raw.readable || !r.items.length) { startManual(t.readFailed); return; }
+      if (!raw.readable || !r.items.length) { readFailed(); return; }
       const who = order ? eatersFromReceipt(r, orderPeople, order.lines) : {};
       const matched = Object.values(who).some((w) => w.length > 0);
       const ex = (f: Fils) => (f ? filsToInput(f) : "");
@@ -130,11 +137,24 @@ export default function Split() {
       setItems(r.items.map((i) => ({ id: i.id, name: i.name, qty: i.qty, price: filsToInput(i.price) })));
       setExtras({ tax: ex(r.extras.tax), service: ex(r.extras.service), delivery: ex(r.extras.delivery), discount: ex(r.extras.discount) });
       setPrintedTotal(r.printedTotal);
+      setFromPhoto(true);
       setReadNote(matched ? t.matchedNote : backend.mode === "demo" ? t.demoReadNote : t.readNote);
       setStep("items");
     } catch {
-      if (run === reads.current) startManual(t.readFailed);
+      if (run === reads.current) readFailed();
     }
+  }
+  function readFailed() {
+    // Don't leave an earlier photo's bill under "couldn't read it"; typed items stay
+    if (fromPhoto) {
+      setItems(start.items);
+      setEaters(start.eaters);
+      setRestaurant("");
+      setExtras({ tax: "", service: "", delivery: "", discount: "" });
+      setPrintedTotal(0);
+      setFromPhoto(false);
+    }
+    startManual(t.readFailed);
   }
   function startManual(note = "") {
     setErr("");

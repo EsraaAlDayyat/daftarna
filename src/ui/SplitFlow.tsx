@@ -39,6 +39,7 @@ export function SplitFlow({ onClose, onDone, groupId, orderId }: {
   const [extras, setExtras] = useState<ExtrasStr>({ tax: "", service: "", delivery: "", discount: "" });
   const [printedTotal, setPrintedTotal] = useState<Fils>(0);
   const [readNote, setReadNote] = useState("");
+  const [fromPhoto, setFromPhoto] = useState(false);
   // In a group, everyone starts as present; untick whoever wasn't there
   const [present, setPresent] = useState<Phone[]>(() =>
     order ? [me, ...orderPeople.filter((p) => p !== me)]
@@ -87,9 +88,19 @@ export function SplitFlow({ onClose, onDone, groupId, orderId }: {
       const ex = (f: Fils) => (f ? filsToInput(f) : "");
       setExtras({ tax: ex(r.extras.tax), service: ex(r.extras.service), delivery: ex(r.extras.delivery), discount: ex(r.extras.discount) });
       setPrintedTotal(r.printedTotal);
+      setFromPhoto(true);
       setReadNote(matched ? t.matchedNote : backend.mode === "demo" ? t.demoReadNote : t.readNote);
       setStep("items");
     } catch {
+      // Don't leave an earlier photo's bill under "couldn't read it"; typed items stay
+      if (fromPhoto) {
+        setItems([{ id: newId(), name: "", qty: 1, price: "" }]);
+        setEaters({});
+        setRestaurant("");
+        setExtras({ tax: "", service: "", delivery: "", discount: "" });
+        setPrintedTotal(0);
+        setFromPhoto(false);
+      }
       startManual(t.readFailed);
     }
   }
