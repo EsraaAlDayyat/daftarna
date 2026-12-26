@@ -865,3 +865,14 @@ input, select, textarea { background: var(--sheet); }
 /* Group page: order status and latest operations (SPEC item 10) */
 .order-status { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
 .row.void .who b, .row.void .bal { text-decoration: line-through; opacity: .6; }
+
+/* ───── Joining a group: requests waiting for the admin, and mine waiting for an answer ───── */
+.join-req { flex-wrap: wrap; }
+.join-req .who { flex: 1 1 120px; }
+.who span.join-phone { text-align: right; }
+.join-req .actions { flex: 0 0 auto; }
+.gtile .join-asks { color: var(--accent); font-weight: 500; font-size: 13.5px; }
+.gtile.waiting { cursor: default; border: 1.5px dashed var(--rule); }
+.gtile.waiting .del-btn { width: 44px; height: 44px; }
+.tabbar button { position: relative; }
+.tabbar button .tab-dot { position: absolute; top: 6px; inset-inline-start: calc(50% + 12px); width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }

@@ -1,9 +1,10 @@
 // Demo backend for the browser preview (`npx expo start --web`): no Firebase, sample data,
 // kept in the browser's localStorage. Sign in with any Jordanian number and the code 123456.
 // The phone app never loads this file (see nativeBackend.web.ts).
-import type { BudgetData, Contact, Group, Order, PushState, TxnComment } from "@daftarna/core/backend";
+import type { BudgetData, Contact, Group, JoinRequest, Order, PushState, TxnComment } from "@daftarna/core/backend";
 import type { Budget, Category, Salary, Spend } from "@daftarna/core/budget";
 import { makeTxn, type NewTxn, type Txn } from "@daftarna/core/ledger";
+import { groupAdmin, joinRequestId } from "@daftarna/core/invite";
 import type { Phone } from "@daftarna/core/phone";
 import type { RawReceipt } from "@daftarna/core/receipt";
 
@@ -16,6 +17,7 @@ interface Store {
   txns: Txn[];
   groups: Group[];
   orders?: Order[];
+  joinRequests?: JoinRequest[];
   budgets?: Budget[];
   budgetData?: Record<string, BudgetData>;
 }
@@ -93,6 +95,12 @@ export function seed(store: Store, me: Phone, myName: string) {
       moves: [],
     },
   };
+  // Someone who opened the invite link and waits for my approval
+  const RANA = "+962795555555";
+  const g0 = store.groups[0];
+  store.joinRequests = [{
+    id: joinRequestId(g0.id, RANA), groupId: g0.id, groupName: g0.name, groupEmoji: g0.emoji, phone: RANA, name: "رنا", admin: groupAdmin(g0), createdAt: now - 3_600_000,
+  }];
   // An open order in the group, half filled in
   store.orders = [{
     id: uid(), groupId: store.groups[0].id, title: "طلب الخميس", lines: { [AHMAD]: "شاورما وبيبسي", [LINA]: "فتوش" },
@@ -185,7 +193,24 @@ export function createDemoBackend(): NativeBackend {
       save();
     },
     async deleteGroup(id) { store.groups = store.groups.filter((x) => x.id !== id); save(); },
-    async joinGroup(id) { addMember(id, me(), store.users[me()] ?? ""); },
+    async requestJoin(id) {
+      const g = group(id), p = me(), rid = joinRequestId(id, p);
+      const all = store.joinRequests ??= [];
+      if (g.members.includes(p) || all.some((r) => r.id === rid)) return;
+      all.push({ id: rid, groupId: id, groupName: g.name, groupEmoji: g.emoji, phone: p, name: store.users[p] ?? "", admin: groupAdmin(g), createdAt: Date.now() });
+      save();
+    },
+    watchJoinRequests: (cb) => sub(() => cb((store.joinRequests ?? []).filter((r) => r.admin === store.me || r.phone === store.me))),
+    async approveJoin(r) {
+      if (r.admin !== me()) throw new Error("permission-denied");
+      if (!store.joinRequests?.some((x) => x.id === r.id)) throw new Error("request-gone");
+      store.joinRequests = store.joinRequests.filter((x) => x.id !== r.id);
+      addMember(r.groupId, r.phone, r.name);
+    },
+    async removeJoinRequest(r) {
+      store.joinRequests = (store.joinRequests ?? []).filter((x) => x.id !== r.id);
+      save();
+    },
     async getGroup(id) { return store.groups.find((g) => g.id === id) ?? null; },
 
     watchComments(cb: (c: TxnComment[]) => void) { cb([]); return () => {}; },

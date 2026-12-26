@@ -1,9 +1,10 @@
 // Demo backend that runs entirely in the browser, with no server. Data is kept in
 // localStorage, and each tab can sign in as a different user to see both sides.
 import { makeTxn, type NewTxn, type Txn } from "@daftarna/core/ledger";
+import { groupAdmin, joinRequestId } from "@daftarna/core/invite";
 import type { Phone } from "@daftarna/core/phone";
 import type { RawReceipt } from "@daftarna/core/receipt";
-import type { Backend, Bill, Contact, Group, NewBill, Order, PushState, TxnComment } from "./backend";
+import type { Backend, Bill, Contact, Group, JoinRequest, NewBill, Order, PushState, TxnComment } from "./backend";
 
 interface Store {
   users: Record<Phone, string>;
@@ -14,6 +15,7 @@ interface Store {
   groups: Group[];
   comments: TxnComment[];
   orders: Order[];
+  joinRequests: JoinRequest[];
 }
 
 const KEY = "daftarna-demo-v1";
@@ -28,9 +30,9 @@ let memory: Store | null = null;
 function load(): Store {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (s && s.users) return (memory = { groups: [], comments: [], orders: [], ...s });
+    if (s && s.users) return (memory = { groups: [], comments: [], orders: [], joinRequests: [], ...s });
   } catch { /* storage unavailable */ }
-  return memory ?? (memory = { users: {}, contacts: {}, txns: [], bills: [], groups: [], comments: [], orders: [] });
+  return memory ?? (memory = { users: {}, contacts: {}, txns: [], bills: [], groups: [], comments: [], orders: [], joinRequests: [] });
 }
 
 function persist(s: Store) {
@@ -146,11 +148,31 @@ export function createDemoBackend(): Backend {
       const g = store.groups.find((x) => x.id === groupId);
       return g ? { ...g } : null;
     },
-    async joinGroup(groupId) {
+    async requestJoin(groupId) {
       const g = store.groups.find((x) => x.id === groupId);
       if (!me || !g) throw new Error("not-found");
-      if (!g.members.includes(me)) g.members = [...g.members, me];
-      g.names = { ...g.names, [me]: store.users[me] ?? "" };
+      const id = joinRequestId(groupId, me);
+      if (g.members.includes(me) || store.joinRequests.some((r) => r.id === id)) return;
+      store.joinRequests.push({
+        id, groupId, groupName: g.name, groupEmoji: g.emoji, phone: me, name: store.users[me] ?? "", admin: groupAdmin(g), createdAt: Date.now(),
+      });
+      save();
+    },
+    watchJoinRequests(cb) {
+      return sub(() => cb(me ? store.joinRequests.filter((r) => r.admin === me || r.phone === me) : []));
+    },
+    async approveJoin(r) {
+      const g = store.groups.find((x) => x.id === r.groupId);
+      if (!store.joinRequests.some((x) => x.id === r.id)) throw new Error("request-gone");
+      if (!me || !g || !g.members.includes(me) || r.admin !== me) throw new Error("permission-denied");
+      if (!g.members.includes(r.phone)) g.members = [...g.members, r.phone];
+      g.names = { ...g.names, [r.phone]: g.names[r.phone] || r.name };
+      store.joinRequests = store.joinRequests.filter((x) => x.id !== r.id);
+      save();
+    },
+    async removeJoinRequest(r) {
+      if (!me || (r.admin !== me && r.phone !== me)) throw new Error("permission-denied");
+      store.joinRequests = store.joinRequests.filter((x) => x.id !== r.id);
       save();
     },
 

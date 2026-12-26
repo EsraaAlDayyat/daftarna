@@ -49,6 +49,20 @@ export interface Group {
   createdAt: number;
 }
 
+/** Someone who opened a group's invite link and waits for its admin to let them in. */
+export interface JoinRequest {
+  id: string;
+  groupId: string;
+  /** Copied from the group, so the person waiting still sees what they asked to join. */
+  groupName: string;
+  groupEmoji: string;
+  phone: Phone;
+  name: string;
+  /** Who decides (see `groupAdmin` in core/invite.ts). */
+  admin: Phone;
+  createdAt: number;
+}
+
 /** A note under a transaction, visible to both of its parties. */
 export interface TxnComment {
   id: string;
@@ -114,8 +128,14 @@ export interface Backend<SignInHost = void, ReceiptImage = unknown> {
   deleteGroup(groupId: string): Promise<void>;
   /** Group details from an invite link, before joining. null = link is wrong. */
   getGroup(groupId: string): Promise<Group | null>;
-  /** Adds me to a group from its invite link. */
-  joinGroup(groupId: string): Promise<void>;
+  /** Asks to join a group from its invite link. Asking twice keeps the first request. */
+  requestJoin(groupId: string): Promise<void>;
+  /** Requests waiting for my decision, and my own that are still waiting. */
+  watchJoinRequests(cb: (r: JoinRequest[]) => void): Unsub;
+  /** The admin lets them in: adds them to the group and clears the request, together. */
+  approveJoin(r: JoinRequest): Promise<void>;
+  /** The admin turns a request down, or the person who sent it takes it back. */
+  removeJoinRequest(r: JoinRequest): Promise<void>;
 
   /** Every comment on entries I'm a party to. */
   watchComments(cb: (c: TxnComment[]) => void): Unsub;

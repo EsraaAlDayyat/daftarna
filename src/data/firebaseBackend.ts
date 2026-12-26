@@ -10,9 +10,10 @@ import {
 import { getFunctions, httpsCallable } from "firebase/functions";
 import { getMessaging, getToken, isSupported } from "firebase/messaging";
 import { makeTxn, type NewTxn, type Txn } from "@daftarna/core/ledger";
+import { groupAdmin, joinRequestId } from "@daftarna/core/invite";
 import type { Phone } from "@daftarna/core/phone";
 import type { RawReceipt } from "@daftarna/core/receipt";
-import type { Backend, Contact, Group, NewBill, Order, PushState, TxnComment } from "./backend";
+import type { Backend, Contact, Group, JoinRequest, NewBill, Order, PushState, TxnComment } from "./backend";
 import { blobToBase64, isIos, isStandalone } from "../ui/util";
 
 export function createFirebaseBackend(config: FirebaseOptions, vapidKey: string | undefined): Backend {
@@ -37,12 +38,21 @@ export function createFirebaseBackend(config: FirebaseOptions, vapidKey: string 
   });
   let myName = "";
 
-  /** Adds one person to a group (read, merge, write in a transaction so concurrent joins don't clash). */
-  async function addToGroup(groupId: string, phone: Phone, name: string) {
+  const toJoinRequest = (id: string, d: DocumentData): JoinRequest => ({
+    ...(d as unknown as JoinRequest), id, createdAt: d.createdAt instanceof Timestamp ? d.createdAt.toMillis() : Date.now(),
+  });
+
+  /**
+   * Adds one person to a group (read, merge, write in a transaction so concurrent joins don't clash).
+   * `request`: the join request being approved; cleared together with the add, and nothing happens if it was taken back.
+   */
+  async function addToGroup(groupId: string, phone: Phone, name: string, request?: ReturnType<typeof doc>) {
     const ref = doc(db, "groups", groupId);
     await runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
+      if (request && !(await tx.get(request)).exists()) throw new Error("request-gone");
       if (!snap.exists()) throw new Error("not-found");
+      if (request) tx.delete(request);
       const g = snap.data();
       const members: Phone[] = g.members ?? [];
       if (members.includes(phone) && g.names?.[phone]) return;
@@ -138,7 +148,36 @@ export function createFirebaseBackend(config: FirebaseOptions, vapidKey: string 
         return s.exists() ? toGroup(s.id, s.data()) : null;
       } catch { return null; }
     },
-    async joinGroup(groupId) { const m = need(); await addToGroup(groupId, m.phone, myName); },
+    async requestJoin(groupId) {
+      const m = need();
+      const ref = doc(db, "joinRequests", joinRequestId(groupId, m.phone));
+      await runTransaction(db, async (tx) => {
+        const [group, sent] = [await tx.get(doc(db, "groups", groupId)), await tx.get(ref)];
+        if (!group.exists()) throw new Error("not-found");
+        const g = toGroup(groupId, group.data());
+        if (sent.exists() || g.members.includes(m.phone)) return;
+        tx.set(ref, {
+          groupId, groupName: g.name, groupEmoji: g.emoji, phone: m.phone, name: myName, admin: groupAdmin(g), createdAt: serverTimestamp(),
+        });
+      });
+    },
+    watchJoinRequests(cb) {
+      const m = need();
+      // Two queries: the ones I decide on, and the ones I sent
+      const parts: Record<"admin" | "phone", JoinRequest[]> = { admin: [], phone: [] };
+      const watch = (field: "admin" | "phone") =>
+        onSnapshot(query(collection(db, "joinRequests"), where(field, "==", m.phone)), (s) => {
+          parts[field] = s.docs.map((d) => toJoinRequest(d.id, d.data({ serverTimestamps: "estimate" })));
+          cb([...parts.admin, ...parts.phone]);
+        });
+      const a = watch("admin"), b = watch("phone");
+      return () => { a(); b(); };
+    },
+    async approveJoin(r) {
+      need();
+      await addToGroup(r.groupId, r.phone, r.name, doc(db, "joinRequests", r.id));
+    },
+    async removeJoinRequest(r) { need(); await deleteDoc(doc(db, "joinRequests", r.id)); },
     async leaveGroup(groupId) {
       const m = need();
       const ref = doc(db, "groups", groupId);

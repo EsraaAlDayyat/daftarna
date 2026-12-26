@@ -9,9 +9,10 @@ import {
   setDoc, Timestamp, updateDoc, where, writeBatch,
 } from "@react-native-firebase/firestore";
 import { getFunctions, httpsCallable } from "@react-native-firebase/functions";
-import type { Backend, BudgetBackend, BudgetData, Contact, Group, NewBill, Order, PushState, TxnComment } from "@daftarna/core/backend";
+import type { Backend, BudgetBackend, BudgetData, Contact, Group, JoinRequest, NewBill, Order, PushState, TxnComment } from "@daftarna/core/backend";
 import { prevMonthStart, type Budget, type Category, type Move, type Salary, type Spend } from "@daftarna/core/budget";
 import { makeTxn, type NewTxn, type Txn } from "@daftarna/core/ledger";
+import { groupAdmin, joinRequestId } from "@daftarna/core/invite";
 import type { Phone } from "@daftarna/core/phone";
 import type { RawReceipt } from "@daftarna/core/receipt";
 
@@ -46,12 +47,21 @@ export function createNativeBackend(): NativeBackend {
     names: (d.names as Record<Phone, string>) ?? {}, createdBy: d.createdBy as Phone, createdAt: millis(d.createdAt),
   });
 
-  /** Adds one person to a group (read, merge, write in a transaction so concurrent joins don't clash). */
-  async function addToGroup(groupId: string, phone: Phone, name: string) {
+  const toJoinRequest = (id: string, d: Data): JoinRequest => ({
+    ...(d as unknown as JoinRequest), id, createdAt: millis(d.createdAt),
+  });
+
+  /**
+   * Adds one person to a group (read, merge, write in a transaction so concurrent joins don't clash).
+   * `request`: the join request being approved; cleared together with the add, and nothing happens if it was taken back.
+   */
+  async function addToGroup(groupId: string, phone: Phone, name: string, request?: ReturnType<typeof doc>) {
     const ref = doc(db, "groups", groupId);
     await runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
+      if (request && !(await tx.get(request)).exists()) throw new Error("request-gone");
       if (!snap.exists()) throw new Error("not-found");
+      if (request) tx.delete(request);
       const g = snap.data() as Data;
       const members = (g.members as Phone[]) ?? [];
       const names = (g.names as Record<Phone, string>) ?? {};
@@ -147,7 +157,36 @@ export function createNativeBackend(): NativeBackend {
         return s.exists() ? toGroup(s.id, s.data() as Data) : null;
       } catch { return null; }
     },
-    async joinGroup(groupId) { const m = need(); await addToGroup(groupId, m.phone, myName); },
+    async requestJoin(groupId) {
+      const m = need();
+      const ref = doc(db, "joinRequests", joinRequestId(groupId, m.phone));
+      await runTransaction(db, async (tx) => {
+        const [group, sent] = [await tx.get(doc(db, "groups", groupId)), await tx.get(ref)];
+        if (!group.exists()) throw new Error("not-found");
+        const g = toGroup(groupId, group.data() as Data);
+        if (sent.exists() || g.members.includes(m.phone)) return;
+        tx.set(ref, {
+          groupId, groupName: g.name, groupEmoji: g.emoji, phone: m.phone, name: myName, admin: groupAdmin(g), createdAt: serverTimestamp(),
+        });
+      });
+    },
+    watchJoinRequests(cb) {
+      const m = need();
+      // Two queries: the ones I decide on, and the ones I sent
+      const parts: Record<"admin" | "phone", JoinRequest[]> = { admin: [], phone: [] };
+      const watch = (field: "admin" | "phone") =>
+        onSnapshot(query(collection(db, "joinRequests"), where(field, "==", m.phone)), (s) => {
+          parts[field] = s.docs.map((d) => toJoinRequest(d.id, d.data({ serverTimestamps: "estimate" }) as Data));
+          cb([...parts.admin, ...parts.phone]);
+        });
+      const a = watch("admin"), b = watch("phone");
+      return () => { a(); b(); };
+    },
+    async approveJoin(r) {
+      need();
+      await addToGroup(r.groupId, r.phone, r.name, doc(db, "joinRequests", r.id));
+    },
+    async removeJoinRequest(r) { need(); await deleteDoc(doc(db, "joinRequests", r.id)); },
     async leaveGroup(groupId) {
       const m = need();
       const ref = doc(db, "groups", groupId);

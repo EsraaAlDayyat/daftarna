@@ -486,9 +486,29 @@ check(await rana.getByText("تمت دعوتك إلى مجموعة").isVisible(),
 await signIn(rana, "0795555555", "رنا");
 await rana.getByRole("dialog").getByRole("heading", { name: "الشلة" }).waitFor();
 await shot(rana, "join");
-await rana.getByRole("button", { name: "الانضمام إلى المجموعة" }).click();
+await rana.getByRole("button", { name: "طلب الانضمام" }).click();
+await rana.getByText("بانتظار موافقة سارة").waitFor();
+await shot(rana, "join-sent");
+await rana.getByRole("button", { name: "حسنًا" }).click();
+await tab(rana, /مجموعاتي/);
+check(await rana.locator(".gtile.waiting", { hasText: "الشلة" }).isVisible(), "Rana's request waits for the admin");
+check((await rana.locator("button.gtile", { hasText: "الشلة" }).count()) === 0, "the link alone doesn't let Rana in");
+await shot(rana, "join-waiting");
+
+// Sara (the creator) approves; Ahmad, a plain member, isn't asked
+await sara.bringToFront();
+await sara.reload();
+await tab(sara, /مجموعاتي/);
+await sara.locator("button.gtile", { hasText: "طلب انضمام واحد" }).click();
+await shot(sara, "join-request");
+await sara.getByRole("button", { name: "الموافقة على رنا" }).click();
+await sara.getByRole("dialog").locator("button.row", { hasText: "رنا" }).waitFor();
+check((await sara.getByRole("button", { name: "الموافقة على رنا" }).count()) === 0, "the request is gone once approved");
+
+await rana.bringToFront();
+await rana.locator("button.gtile", { hasText: "الشلة" }).click();
 await rana.getByRole("dialog").locator(".row", { hasText: "أحمد" }).waitFor();
-check((await rana.getByRole("dialog").locator(".row").count()) === 4, "after joining, Rana sees all 4 members");
+check((await rana.getByRole("dialog").locator(".row").count()) === 4, "after approval, Rana sees all 4 members");
 await shot(rana, "joined");
 
 check(errors.length === 0, "no console errors", `console errors:\n${errors.join("\n")}`);
