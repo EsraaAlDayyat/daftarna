@@ -1,5 +1,5 @@
 // Who gets notified about a transaction, and what the notification says.
-import { commentText, notificationText } from "../../packages/core/src/messages";
+import { commentText, joinRequestText, notificationText } from "../../packages/core/src/messages";
 import { signedFor, type Txn } from "../../packages/core/src/ledger";
 
 /** Every party to the transaction except its author. */
@@ -22,4 +22,9 @@ export function pushPayload(t: Txn, recipient: string, all: Txn[], otherName?: s
 
 export function commentPayload(c: { by: string; byName: string; text: string; parties: string[] }, note: string, txnId: string) {
   return { title: "دفترنا", body: commentText(c.byName, c.text, note), url: "/", tag: `comment-${txnId}` };
+}
+
+/** To the group's admin: someone opened the invite link and asks to join. */
+export function joinRequestPayload(r: { name: string; groupName: string }, id: string) {
+  return { title: "دفترنا", body: joinRequestText(r.name, r.groupName), url: "/", tag: `join-${id}` };
 }

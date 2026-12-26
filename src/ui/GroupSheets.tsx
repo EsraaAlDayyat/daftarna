@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { groupActivity, orderStatus } from "@daftarna/core/activity";
 import { jod, type Fils } from "@daftarna/core/money";
-import type { Phone } from "@daftarna/core/phone";
-import type { Group } from "../data/backend";
+import { displayPhone, type Phone } from "@daftarna/core/phone";
+import type { Group, JoinRequest } from "../data/backend";
 import { useApp } from "./AppContext";
 import { Avatar } from "./Avatar";
 import { Sheet } from "./Sheet";
@@ -10,6 +10,7 @@ import { Cart, Plus, WhatsApp } from "./icons";
 import { IconTile } from "./IconTile";
 import { DeleteToggle } from "./DeleteToggle";
 import { groupBalance } from "@daftarna/core/friends";
+import { groupAdmin, requestsForGroup } from "@daftarna/core/invite";
 import { clearInvite, inviteLink } from "./invite";
 import { dateLabel } from "./util";
 import { useT, type Strings } from "./i18n";
@@ -95,11 +96,43 @@ function InviteCard({ group }: { group: Group }) {
   );
 }
 
+/** Someone waiting to be let in. Declining asks once more; approving doesn't, since the admin can remove them later. */
+function RequestRow({ r }: { r: JoinRequest }) {
+  const { backend, toast } = useApp();
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
+  async function answer(yes: boolean) {
+    setBusy(true);
+    try {
+      if (yes) await backend.approveJoin(r); else await backend.removeJoinRequest(r);
+      toast(yes ? t.addedToGroup(r.name) : t.declined(r.name));
+    } catch { toast(t.tryAgain); setBusy(false); }
+  }
+  return (
+    <div className="row static join-req">
+      <Avatar name={r.name} id={r.phone} />
+      <span className="who"><b>{r.name}</b><span dir="ltr" className="join-phone">{displayPhone(r.phone)}</span></span>
+      {asking ? (
+        <div className="actions">
+          <button className="btn small danger" disabled={busy} onClick={() => answer(false)}>{t.yesDecline}</button>
+          <button className="btn small soft" disabled={busy} onClick={() => setAsking(false)}>{t.no}</button>
+        </div>
+      ) : (
+        <div className="actions">
+          <button className="btn small" disabled={busy} aria-label={t.approveNamed(r.name)} onClick={() => answer(true)}>{t.approve}</button>
+          <button className="btn small soft" disabled={busy} aria-label={t.declineNamed(r.name)} onClick={() => setAsking(true)}>{t.decline}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function GroupSheet({ id, onClose, onFriend, onAddMember, onOperation, onOrder }: {
   id: string; onClose: () => void; onFriend: (p: Phone) => void; onAddMember: () => void; onOperation: () => void;
   onOrder: (orderId: string) => void;
 }) {
-  const { groups, friends, me, myName, orders, backend, toast, txns } = useApp();
+  const { groups, friends, me, myName, orders, backend, toast, txns, joinRequests } = useApp();
   const [starting, setStarting] = useState(false);
   async function start(kind?: "outing") {
     setStarting(true);
@@ -136,6 +169,7 @@ export function GroupSheet({ id, onClose, onFriend, onAddMember, onOperation, on
     return o.status === "done" && st?.state === "split" ? [{ o, st }] : [];
   }).slice(0, 3);
   const activity = groupActivity(txns, g.id, me);
+  const requests = requestsForGroup(joinRequests, g, me);
 
   return (
     <Sheet title={g.name} lead={<span className="g-emoji" aria-hidden="true">{g.emoji}</span>} onClose={onClose} full>
@@ -146,6 +180,13 @@ export function GroupSheet({ id, onClose, onFriend, onAddMember, onOperation, on
           <span>{net > 0 ? t.groupOwesMe : t.iOweGroup}</span>
           <b className="num">{jod(Math.abs(net))}</b>
         </div>
+      )}
+
+      {requests.length > 0 && (
+        <section aria-labelledby="join-req-h">
+          <div className="section-h"><h3 id="join-req-h">{t.joinRequests}</h3></div>
+          <div className="list">{requests.map((r) => <RequestRow key={r.id} r={r} />)}</div>
+        </section>
       )}
 
       <div className="section-h">
@@ -272,11 +313,12 @@ export function GroupSheet({ id, onClose, onFriend, onAddMember, onOperation, on
 }
 
 export function JoinSheet({ id, onClose, onJoined }: { id: string; onClose: () => void; onJoined: (id: string) => void }) {
-  const { backend, groups, toast } = useApp();
+  const { backend, groups, joinRequests, me, toast } = useApp();
   const t = useT();
   const [g, setG] = useState<Group | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const already = groups.some((x) => x.id === id);
+  const sent = joinRequests.some((r) => r.groupId === id && r.phone === me);
 
   useEffect(() => {
     if (already) { clearInvite(); onJoined(id); return; }
@@ -284,17 +326,14 @@ export function JoinSheet({ id, onClose, onJoined }: { id: string; onClose: () =
   }, [backend, id, already, onJoined]);
 
   const close = () => { clearInvite(); onClose(); };
+  const adminName = (x: Group) => x.names[groupAdmin(x)] || t.adminTag;
   async function join() {
     setBusy(true);
     try {
-      await backend.joinGroup(id);
+      await backend.requestJoin(id);
       clearInvite();
-      toast(t.joined(g?.name ?? ""));
-      onJoined(id);
-    } catch {
-      toast(t.tryAgain);
-      setBusy(false);
-    }
+    } catch { toast(t.tryAgain); }
+    setBusy(false);
   }
 
   return (
@@ -315,8 +354,18 @@ export function JoinSheet({ id, onClose, onJoined }: { id: string; onClose: () =
             {g.members.slice(0, 6).map((p) => <Avatar key={p} name={g.names[p] || "؟"} id={p} size={40} />)}
           </div>
           <p className="muted" style={{ margin: 0 }}>{g.members.map((p) => g.names[p]).filter(Boolean).join("، ")}</p>
-          <button className="btn big block" disabled={busy} onClick={join}>{busy ? t.wait : t.join}</button>
-          <button className="link-btn" onClick={close}>{t.notNow}</button>
+          {sent ? (
+            <>
+              <div role="status"><b>{t.joinSentTitle}</b><p className="muted">{t.joinSentLine(adminName(g))}</p></div>
+              <button className="btn big block" onClick={close}>{t.ok}</button>
+            </>
+          ) : (
+            <>
+              <p className="note">{t.joinNeedsAdmin(adminName(g))}</p>
+              <button className="btn big block" disabled={busy} onClick={join}>{busy ? t.wait : t.join}</button>
+              <button className="link-btn" onClick={close}>{t.notNow}</button>
+            </>
+          )}
         </div>
       )}
     </Sheet>

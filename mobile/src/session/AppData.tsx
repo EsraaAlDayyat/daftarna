@@ -1,5 +1,5 @@
 // Live data for the signed-in user, shared by every screen (the mobile twin of the web's AppContext).
-import type { BudgetData, Contact, Group, Order } from "@daftarna/core/backend";
+import type { BudgetData, Contact, Group, JoinRequest, Order } from "@daftarna/core/backend";
 import { repaidLookup, type Budget } from "@daftarna/core/budget";
 import type { Fils } from "@daftarna/core/money";
 import { buildFriends, type Friend } from "@daftarna/core/friends";
@@ -22,6 +22,8 @@ export interface AppData {
   txns: Txn[];
   groups: Group[];
   orders: Order[];
+  /** Join requests: waiting for my approval, and my own. */
+  joinRequests: JoinRequest[];
   friends: Friend[];
   /** False until the first snapshot of debts arrives. */
   ready: boolean;
@@ -54,6 +56,7 @@ export function AppDataProvider({ backend, me, myName, myCliq, children }: {
   const [txns, setTxns] = useState<Txn[] | null>(null);
   const [groups, setGroups] = useState<Group[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
   const [reg, setReg] = useState<Record<Phone, boolean>>({});
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [budgetId, setBudgetId] = useState<string | null>(null);
@@ -67,7 +70,8 @@ export function AppDataProvider({ backend, me, myName, myCliq, children }: {
     const c = backend.watchGroups(setGroups);
     const d = backend.watchOrders(setOrders);
     const e = backend.watchBudgets(setBudgets);
-    return () => { a(); b(); c(); d(); e(); };
+    const f = backend.watchJoinRequests(setJoinRequests);
+    return () => { a(); b(); c(); d(); e(); f(); };
   }, [backend, me]);
 
   const budget = useMemo(() => {
@@ -104,14 +108,14 @@ export function AppDataProvider({ backend, me, myName, myCliq, children }: {
   }, []);
 
   const value = useMemo<AppData>(() => ({
-    t: STRINGS.jo, backend, me, myName, myCliq, contacts, txns: txns ?? [], groups, orders, friends,
+    t: STRINGS.jo, backend, me, myName, myCliq, contacts, txns: txns ?? [], groups, orders, joinRequests, friends,
     ready: txns !== null,
     registered: (p) => (isLocalId(p) ? false : p in reg ? reg[p] : null),
     toast,
     budgets, budget, setBudgetId,
     budgetData: budgetData && budgetData.id === activeId ? budgetData.data : null,
     repaid,
-  }), [backend, me, myName, myCliq, contacts, txns, groups, orders, friends, reg, toast, budgets, budget, budgetData, activeId, repaid]);
+  }), [backend, me, myName, myCliq, contacts, txns, groups, orders, joinRequests, friends, reg, toast, budgets, budget, budgetData, activeId, repaid]);
 
   return (
     <Ctx.Provider value={value}>

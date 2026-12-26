@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { balancesFor, type Txn } from "@daftarna/core/ledger";
-import { commentText, notificationText } from "@daftarna/core/messages";
+import { commentText, joinRequestText, notificationText } from "@daftarna/core/messages";
 import { displayPhone, isLocalId, type Phone } from "@daftarna/core/phone";
-import type { Backend, Contact, Group, Order, TxnComment } from "./data/backend";
+import type { Backend, Contact, Group, JoinRequest, Order, TxnComment } from "./data/backend";
 import { createBackend } from "./data";
 import { Ctx, type AppCtx } from "./ui/AppContext";
 import { buildFriends } from "@daftarna/core/friends";
@@ -21,6 +21,7 @@ export default function App() {
   const [groups, setGroups] = useState<Group[]>([]);
   const [comments, setComments] = useState<TxnComment[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
   const txnsRef = useRef<Txn[]>([]);
   txnsRef.current = txns;
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -67,6 +68,17 @@ export default function App() {
     const unsubContacts = backend.watchContacts(setContacts);
     const unsubGroups = backend.watchGroups(setGroups);
     const unsubOrders = backend.watchOrders(setOrders);
+    let seenRequests: Set<string> | null = null;
+    const unsubRequests = backend.watchJoinRequests((all) => {
+      if (seenRequests) {
+        for (const r of all) {
+          if (seenRequests.has(r.id) || r.admin !== me || Date.now() - r.createdAt > 120_000) continue;
+          toast(joinRequestText(r.name, r.groupName), true);
+        }
+      }
+      seenRequests = new Set(all.map((r) => r.id));
+      setJoinRequests(all);
+    });
     let seenComments: Set<string> | null = null;
     const unsubComments = backend.watchComments((all) => {
       if (seenComments) {
@@ -94,7 +106,7 @@ export default function App() {
       seen = new Set(all.map((t) => t.id));
       setTxns(all);
     });
-    return () => { unsubContacts(); unsubGroups(); unsubComments(); unsubOrders(); unsubTxns(); setOrders([]); setContacts([]); setGroups([]); setComments([]); setTxns([]); };
+    return () => { unsubContacts(); unsubGroups(); unsubComments(); unsubOrders(); unsubRequests(); unsubTxns(); setOrders([]); setJoinRequests([]); setContacts([]); setGroups([]); setComments([]); setTxns([]); };
   }, [backend, me, toast]);
 
   const friends = useMemo(() => (me ? buildFriends(me, contacts, txns, groups) : []), [me, contacts, txns, groups]);
@@ -115,10 +127,10 @@ export default function App() {
   }, [backend, friends]);
 
   const ctx: AppCtx | null = useMemo(() => backend && user && user.name ? {
-    backend, me: user.phone, myName: user.name, myCliq: user.cliq ?? "", contacts, txns, friends, groups, comments, orders,
+    backend, me: user.phone, myName: user.name, myCliq: user.cliq ?? "", contacts, txns, friends, groups, comments, orders, joinRequests,
     toast: (t: string) => toast(t),
     registered: (p: Phone) => (p in reg ? reg[p] : null),
-  } : null, [backend, user, contacts, txns, friends, groups, comments, orders, toast, reg]);
+  } : null, [backend, user, contacts, txns, friends, groups, comments, orders, joinRequests, toast, reg]);
 
   const toastsEl = (
     <>

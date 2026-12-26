@@ -16,6 +16,8 @@ import { OutingSheet } from "./OutingSheet";
 import { OperationSheet } from "./OperationSheet";
 import { EmptyState } from "./EmptyState";
 import { groupBalance } from "@daftarna/core/friends";
+import { myJoinRequests, requestsForGroup } from "@daftarna/core/invite";
+import { DeleteToggle } from "./DeleteToggle";
 import { pendingJoin } from "./invite";
 import { useT } from "./i18n";
 import { LOCALE } from "@daftarna/core/locale";
@@ -36,7 +38,7 @@ type Open =
 type Tab = "groups" | "friends" | "accounts";
 
 export function Home() {
-  const { friends, me, myName, backend, groups, orders, toast } = useApp();
+  const { friends, me, myName, backend, groups, orders, joinRequests, toast } = useApp();
   const t = useT();
   const [open, setOpen] = useState<Open>(() => {
     const j = pendingJoin();
@@ -52,6 +54,8 @@ export function Home() {
   const back = () => setOpen((o) => (o && "back" in o && o.back) || null);
   const openGroup = useCallback((id: string) => setOpen({ kind: "group", id }), []);
   const openFriend = (p: Phone) => setOpen({ kind: "friend", phone: p });
+  const waiting = myJoinRequests(joinRequests, groups, me);
+  const toDecide = groups.reduce((n, g) => n + requestsForGroup(joinRequests, g, me).length, 0);
   const empty = !groups.length && !friends.length;
 
   return (
@@ -94,17 +98,19 @@ export function Home() {
         {tab === "groups" ? (
           <section aria-label={t.tabGroups}>
             <div className="groups">
-              {groups.length === 0 && friends.length > 0 && (
+              {groups.length === 0 && friends.length > 0 && waiting.length === 0 && (
                 <EmptyState art="group" title={t.noGroupsTitle} line={t.noGroupsLine} />
               )}
               {groups.map((g) => {
                 const b = groupBalance(g, friends, me);
+                const asks = requestsForGroup(joinRequests, g, me).length;
                 return (
                   <button key={g.id} className="gtile" onClick={() => openGroup(g.id)}>
                     <span className="g-emoji" aria-hidden="true">{g.emoji}</span>
                     <span className="g-who">
                       <b>{g.name}</b>
                       <span className="muted">{t.people(g.members.length)}</span>
+                      {asks > 0 && <span className="join-asks">{t.joinRequestsN(asks)}</span>}
                     </span>
                     {b !== 0
                       ? <span className={`gbal num ${b > 0 ? "pos" : "neg"}`}>{`${b > 0 ? t.owedShort : t.oweShort} ${jod(Math.abs(b))}`}</span>
@@ -113,6 +119,15 @@ export function Home() {
                   </button>
                 );
               })}
+              {waiting.map((r) => (
+                <div key={r.id} className="gtile waiting">
+                  <span className="g-emoji" aria-hidden="true">{r.groupEmoji}</span>
+                  <span className="g-who"><b>{r.groupName}</b><span className="muted">{t.joinWaiting}</span></span>
+                  <DeleteToggle label={`${t.joinCancel}: ${r.groupName}`} onConfirm={async () => {
+                    try { await backend.removeJoinRequest(r); toast(t.joinCancelled); } catch { toast(t.tryAgain); }
+                  }} />
+                </div>
+              ))}
               <button className="gtile new" onClick={() => setOpen({ kind: "newGroup" })}>
                 <span className="g-emoji" aria-hidden="true"><Plus /></span>
                 <span className="g-who">
@@ -135,6 +150,7 @@ export function Home() {
       <nav className="tabbar" inert={!!open} aria-hidden={open ? true : undefined} aria-label={t.appName}>
         <button aria-current={tab === "groups" ? "page" : undefined} onClick={() => setTab("groups")}>
           <People />{t.tabGroups}
+          {toDecide > 0 && <span className="tab-dot" role="img" aria-label={t.joinRequestsN(toDecide)} />}
         </button>
         <button aria-current={tab === "accounts" ? "page" : undefined} onClick={() => setTab("accounts")}>
           <Scale />{t.tabAccounts}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readReceiptWithClaude, ReceiptError, DEFAULT_MODEL } from "./receipt";
-import { pushPayload, recipientsOf } from "./notify";
+import { joinRequestPayload, pushPayload, recipientsOf } from "./notify";
 import { makeTxn } from "../../packages/core/src/ledger";
 
 const sample = {
@@ -63,5 +63,10 @@ describe("notifications", () => {
   it("notifies both parties when a third person records the bill", () => {
     const t = makeTxn({ creditor: L, debtor: A, amount: 1000, kind: "split", note: "", createdBy: S, createdByName: "سارة", billId: "b" }, "t2");
     expect(recipientsOf(t).sort()).toEqual([L, A].sort());
+  });
+  it("tells the group's admin who asks to join", () => {
+    const p = joinRequestPayload({ name: "رنا", groupName: "الشلة" }, "g1_x");
+    expect(p.body).toBe("طلب انضمام إلى «الشلة» من رنا");
+    expect(p.tag).toBe("join-g1_x");
   });
 });

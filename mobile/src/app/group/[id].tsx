@@ -3,9 +3,10 @@
 import { groupActivity, orderStatus } from "@daftarna/core/activity";
 import { groupBalance } from "@daftarna/core/friends";
 import { dayStamp } from "@daftarna/core/i18n";
-import { webInviteLink } from "@daftarna/core/invite";
+import type { JoinRequest } from "@daftarna/core/backend";
+import { requestsForGroup, webInviteLink } from "@daftarna/core/invite";
 import { jod, type Fils } from "@daftarna/core/money";
-import type { Phone } from "@daftarna/core/phone";
+import { displayPhone, type Phone } from "@daftarna/core/phone";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Share, StyleSheet, Text, View } from "react-native";
@@ -17,8 +18,9 @@ import { colors } from "@/theme";
 
 export default function GroupPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t, groups, friends, me, myName, orders, txns, backend, toast } = useApp();
+  const { t, groups, friends, me, myName, orders, txns, joinRequests, backend, toast } = useApp();
   const [starting, setStarting] = useState(false);
+  const [answering, setAnswering] = useState<string | null>(null);
   const g = groups.find((x) => x.id === id);
 
   if (!g) {
@@ -42,6 +44,7 @@ export default function GroupPage() {
     return o.status === "done" && st?.state === "split" ? [{ o, mine: st.mine }] : [];
   }).slice(0, 3);
   const activity = groupActivity(txns, g.id, me);
+  const requests = requestsForGroup(joinRequests, g, me);
 
   async function invite() {
     if (!g) return;
@@ -58,6 +61,22 @@ export default function GroupPage() {
       router.push({ pathname: kind ? "/outing/[id]" : "/order/[id]", params: { id: o.id } });
     } catch { toast(t.tryAgain); }
     finally { setStarting(false); }
+  }
+
+  async function answer(r: JoinRequest, yes: boolean) {
+    setAnswering(r.id);
+    try {
+      if (yes) await backend.approveJoin(r); else await backend.removeJoinRequest(r);
+      toast(yes ? t.addedToGroup(r.name) : t.declined(r.name));
+    } catch { toast(t.tryAgain); }
+    finally { setAnswering(null); }
+  }
+
+  function decline(r: JoinRequest) {
+    Alert.alert(t.declineQ(r.name), "", [
+      { text: t.no, style: "cancel" },
+      { text: t.yesDecline, style: "destructive", onPress: () => void answer(r, false) },
+    ]);
   }
 
   function removeMember(p: Phone) {
@@ -112,6 +131,23 @@ export default function GroupPage() {
           <Text style={net > 0 ? more.pos : more.neg}>{jod(Math.abs(net))}</Text>
         </View>
       )}
+
+      {requests.length > 0 && <Text style={ui.h2}>{t.joinRequests}</Text>}
+      {requests.map((r) => (
+        <Card key={r.id}>
+          <View style={s.asker}>
+            <Avatar name={r.name} id={r.phone} size={40} />
+            <View style={more.grow}>
+              <Text style={ui.name} numberOfLines={1}>{r.name}</Text>
+              <Text style={ui.muted}>{`\u2066${displayPhone(r.phone)}\u2069`}</Text>
+            </View>
+          </View>
+          <View style={more.footRow}>
+            <View style={ui.fill}><Button label={t.approve} icon="check" busy={answering === r.id} onPress={() => void answer(r, true)} /></View>
+            <View style={ui.fill}><Button kind="outline" label={t.decline} disabled={answering === r.id} onPress={() => decline(r)} /></View>
+          </View>
+        </Card>
+      ))}
 
       <View style={more.between}>
         <Text style={ui.h2}>{t.members}</Text>
@@ -202,6 +238,7 @@ export default function GroupPage() {
 const s = StyleSheet.create({
   net: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 14, borderRadius: 14 },
   mini: { flexDirection: "row", gap: 8 },
+  asker: { flexDirection: "row", alignItems: "center", gap: 12 },
   footMain: { flex: 1.3 },
   end: { flexDirection: "row", justifyContent: "center", gap: 24, marginTop: 8 },
 });

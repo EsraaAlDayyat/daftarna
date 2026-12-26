@@ -182,6 +182,11 @@ export function commentText(byName: string, text: string, note: string, _d: Dial
   return `💬 ${who}${on}: ${short}`;
 }
 
+/** Tells a group's admin that someone opened the invite link and asks to join. */
+export function joinRequestText(name: string, group: string): string {
+  return `طلب انضمام إلى «${group}» من ${name || "صديقك"}`;
+}
+
 /** Outing result for one attendee. `net` is from their side: positive = they're owed. */
 export function waOutingMessage(otherName: string, title: string, total: Fils, share: Fils, paid: Fils, net: Fils): string {
   const lines = [
