@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findMemberByName, matchOrders, normalizeWord } from "./match";
+import { eatersFromReceipt, findMemberByName, matchOrders, normalizeWord } from "./match";
 import { validateOperation, type OperationInput } from "./operation";
 
 const items = [
@@ -73,5 +73,21 @@ describe("a name typed by hand that belongs to a group member", () => {
     };
     expect(validateOperation(gift)).toEqual({ kind: "recipientContributes" });
     expect(validateOperation({ ...gift, participants: ["sara", "lina1"] })).toBeNull();
+  });
+});
+
+describe("who had each item, after reading a bill for an order", () => {
+  const people = ["+962790000001", "+962790000002"];
+  const lines = { [people[0]]: "شاورما", [people[1]]: "حمص" };
+
+  it("prefers the reader's answer and falls back to matching words", () => {
+    const got = eatersFromReceipt({ items, who: { "1": ["p1", "p2"] } }, people, lines);
+    expect(got["1"]).toEqual(people); // the reader said both
+    expect(got["3"]).toEqual([people[1]]); // matched by the word حمص
+    expect(got["6"]).toEqual([]); // nobody ordered it
+  });
+
+  it("ignores ids that were never sent", () => {
+    expect(eatersFromReceipt({ items, who: { "6": ["p9"] } }, people, lines)["6"]).toEqual([]);
   });
 });

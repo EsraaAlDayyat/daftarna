@@ -56,3 +56,22 @@ export function matchOrders(items: { id: string; name: string }[], orders: Recor
   }
   return out;
 }
+
+/** The short ids sent to the receipt reader in place of phone numbers: p1, p2, … in order. */
+export const readerIds = (people: string[]): string[] => people.map((_, i) => `p${i + 1}`);
+
+/**
+ * Who had each item of a bill read from an order: what the reader said, else our own word match.
+ * `people` must be the list that `readerIds` was called with; `lines` is what each person wrote.
+ */
+export function eatersFromReceipt<P extends string>(
+  receipt: { items: { id: string; name: string }[]; who: Record<string, string[]> },
+  people: P[], lines: Record<string, string>,
+): Record<string, P[]> {
+  const byId = new Map(readerIds(people).map((id, i) => [id, people[i]]));
+  const guess = matchOrders(receipt.items, Object.fromEntries(people.map((p) => [p, lines[p] ?? ""])));
+  return Object.fromEntries(receipt.items.map((it) => {
+    const said = (receipt.who[it.id] ?? []).map((id) => byId.get(id)).filter((p): p is P => !!p);
+    return [it.id, said.length ? said : (guess[it.id] ?? []) as P[]];
+  }));
+}
